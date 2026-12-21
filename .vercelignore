@@ -1,0 +1,10 @@
+# Never upload secrets or local data to Vercel. Settings for Vercel are set as
+# Environment Variables in the Vercel project, not from these files.
+.env
+.env.*
+data/
+logs/
+.next/
+.next-test/
+tsconfig.tsbuildinfo
+*.log
