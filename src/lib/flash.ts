@@ -11,10 +11,10 @@ import { cookies } from "next/headers";
 export const FLASH_COOKIE = "hs_flash";
 
 export type FlashTone = "success" | "info" | "warning" | "error";
-export type Flash = { id: string; message: string; tone: FlashTone };
+export type Flash = { id: string; message: string; tone: FlashTone; /** Puts this first visit back to "booked" from the message. */ undoVisit?: { id: number; back: string } };
 
-export async function flash(message: string, tone: FlashTone = "success") {
-  const value: Flash = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, message, tone };
+export async function flash(message: string, tone: FlashTone = "success", undoVisit?: Flash["undoVisit"]) {
+  const value: Flash = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, message, tone, undoVisit };
   (await cookies()).set(FLASH_COOKIE, encodeURIComponent(JSON.stringify(value)), {
     path: "/",
     maxAge: 60,

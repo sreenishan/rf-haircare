@@ -1,27 +1,37 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const TABS = [
   { seg: "", label: "Overview" },
-  { seg: "intake", label: "Intake" },
-  { seg: "case-sheet", label: "Case sheet & grading" },
+  { seg: "intake", label: "History" },
+  { seg: "case-sheet", label: "Examination" },
   { seg: "photos", label: "Photos" },
-  { seg: "plan", label: "Plan & labs" },
-  { seg: "sessions", label: "Sessions & packages" },
+  { seg: "plan", label: "Treatment" },
+  { seg: "sessions", label: "Sessions" },
   { seg: "reviews", label: "Reviews" },
-  { seg: "consents", label: "Consent & privacy" },
+  { seg: "consents", label: "Consent" },
 ];
 
 export function RecordTabs({ patientId }: { patientId: number }) {
   const pathname = usePathname();
   const base = `/patients/${patientId}`;
   const current = pathname.slice(base.length).split("/")[1] ?? "";
+  const list = useRef<HTMLUListElement>(null);
+
+  // On a phone the open tab may sit past the edge.
+  useEffect(() => {
+    const el = list.current;
+    const on = el?.querySelector<HTMLElement>("[aria-current]");
+    if (el && on) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+  }, [current]);
+
   return (
-    <nav aria-label="Patient record" className="-mx-[16px] mb-[20px] overflow-x-auto px-[16px] py-[8px] sm:mx-0 sm:px-[4px]">
-      <ul className="flex w-max gap-[6px] rounded-[16px] bg-surface p-[6px] shadow-[var(--shadow-inset)]">
+    <nav aria-label="Patient record" className="-mx-[16px] my-[18px] sm:mx-0">
+      <ul ref={list} className="relative flex gap-[2px] overflow-x-auto border-b border-[#cfdcd8] px-[16px] sm:px-0">
         {TABS.map((t) => {
           const active = current === t.seg;
           return (
@@ -29,10 +39,7 @@ export function RecordTabs({ patientId }: { patientId: number }) {
               <Link
                 href={t.seg ? `${base}/${t.seg}` : base}
                 aria-current={active ? "page" : undefined}
-                className={cn(
-                  "block rounded-[11px] px-[14px] py-[8px] text-[13.5px]",
-                  active ? "bg-surface font-medium text-accent shadow-[var(--shadow-raised-sm)]" : "text-ink-2 hover:text-ink"
-                )}
+                className={cn("relative block whitespace-nowrap px-[13px] pb-[13px] pt-[11px] text-[14.5px] font-semibold", active ? "text-accent after:absolute after:inset-x-[10px] after:bottom-0 after:h-[3px] after:rounded-full after:bg-accent" : "text-[#48605b] hover:text-[#0d2421]")}
               >
                 {t.label}
               </Link>

@@ -12,6 +12,10 @@ import "server-only";
  */
 export type SmsProvider = "msg91" | "console" | null;
 
+// In console mode, the last OTP is stored here so the UI can display it.
+let _lastDevOtp: string | null = null;
+export function getLastDevSmsCode(): string | null { return _lastDevOtp; }
+
 export function smsProvider(): SmsProvider {
   const p = (process.env.SMS_PROVIDER ?? "").trim().toLowerCase();
   if (p === "msg91" && process.env.MSG91_AUTH_KEY && process.env.MSG91_TEMPLATE_ID) return "msg91";
@@ -22,6 +26,7 @@ export function smsProvider(): SmsProvider {
 export async function sendOtp(phone: string, code: string): Promise<boolean> {
   const provider = smsProvider();
   if (provider === "console") {
+    _lastDevOtp = code;
     console.warn(`[sms:console] sign-in code for ******${phone.slice(-4)}: ${code}`);
     return true;
   }

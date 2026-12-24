@@ -38,7 +38,7 @@ export default async function PhotosPage({ params, searchParams }: { params: Pro
   return (
     <div className="space-y-[20px]">
       <Panel
-        title="Photo timeline"
+        title="All photos"
         actions={
           <>
             {view && list.length > 1 && (
@@ -81,7 +81,7 @@ export default async function PhotosPage({ params, searchParams }: { params: Pro
               ))}
             </div>
             <p className="mb-[12px] text-[12.5px] text-ink-3">
-              Every photo is shown aligned to the baseline of its view (shift, tilt and zoom corrected), so the sequence compares like with like.
+              Photos are straightened to match the first one of the same area, so they compare fairly.
             </p>
             {list.length === 0 ? (
               <p className="text-[13px] text-ink-3">No photos of this view from that source.</p>
@@ -93,7 +93,7 @@ export default async function PhotosPage({ params, searchParams }: { params: Pro
                       <PhotoFrame photo={ph} />
                     </Link>
                     <p className="mt-[2px] text-[11.5px] text-ink-3">
-                      {i === 0 ? "Baseline · " : ""}by {ph.takenBy}
+                      {i === 0 ? "First photo · " : ""}by {ph.takenBy}
                       {ph.alignment && i > 0 ? ` · match ${Math.round(ph.alignment.score * 100)}%` : ""}
                     </p>
                   </li>
@@ -104,9 +104,9 @@ export default async function PhotosPage({ params, searchParams }: { params: Pro
         )}
       </Panel>
 
-      <Panel title="Released to the patient app" bodyClassName="p-0">
+      <Panel title="Shared with the patient" bodyClassName="p-0">
         {releases.length === 0 ? (
-          <EmptyState title="Nothing released yet" message="The patient sees progress only after the doctor releases a comparison with a note. Use Compare to release one." />
+          <EmptyState title="Nothing shared yet" message="The patient sees progress only after the doctor releases a comparison with a note. Use Compare to release one." />
         ) : (
           <ul className="divide-y divide-line">
             {releases.map((r) => {

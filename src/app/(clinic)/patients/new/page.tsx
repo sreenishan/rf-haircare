@@ -10,7 +10,7 @@ import { ErrorBanner, Notice } from "@/components/form-bits";
 import { CONSENT_HELP } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Enrol hair patient" };
+export const metadata = { title: "Add a patient" };
 
 export default async function NewPatientPage({ searchParams }: { searchParams: Promise<{ referral?: string; appointment?: string; error?: string }> }) {
   const user = await requireUser();
@@ -26,7 +26,7 @@ export default async function NewPatientPage({ searchParams }: { searchParams: P
   return (
     <>
       <PageHeader
-        title="Enrol hair patient"
+        title="Add a patient"
         breadcrumb={<Link href="/patients" className="hover:text-accent">Hair patients</Link>}
         subtitle={ref ? `From the Skin module: ${ref.name}, ${ref.uhid}` : appt ? `From the first-visit booking: ${appt.name}` : "Start the hair service for a new or existing RF Health patient."}
       />
@@ -128,7 +128,7 @@ export default async function NewPatientPage({ searchParams }: { searchParams: P
 
             <div className="mt-[28px] flex flex-wrap items-center justify-end gap-[8px] border-t border-line pt-[20px]">
               <Link href={ref ? "/patients/referrals" : appt ? `/appointments?date=${appt.scheduledAt.slice(0, 10)}` : "/patients"} className={buttonVariants({ variant: "ghost" })}>Cancel</Link>
-              <Button type="submit">Enrol and book reviews</Button>
+              <Button type="submit">Add and book reviews</Button>
             </div>
           </form>
         )}

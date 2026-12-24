@@ -13,7 +13,7 @@ import { isoDay } from "@/lib/utils";
 import type { PhotoView } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Guided photos" };
+export const metadata = { title: "Take photos" };
 
 export default async function CapturePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ view?: string; error?: string }> }) {
   const user = await requireUser();
@@ -31,8 +31,8 @@ export default async function CapturePage({ params, searchParams }: { params: Pr
 
   return (
     <Panel
-      title={`Guided photo: ${VIEW_LABEL[view]}`}
-      actions={<Link href={`/patients/${id}/photos`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Back to timeline</Link>}
+      title={`Take photo: ${VIEW_LABEL[view]}`}
+      actions={<Link href={`/patients/${id}/photos`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Back to all photos</Link>}
     >
       <ErrorBanner message={sp.error} />
       {!CAN.photos.includes(user.role) ? (
@@ -42,7 +42,7 @@ export default async function CapturePage({ params, searchParams }: { params: Pr
       ) : (
         <>
           <p className="mb-[14px] text-[13px] text-ink-3">
-            {base.complete ? "Baseline set complete. Photos taken today are compared with it automatically." : `Baseline set: ${base.need.length - base.missing.length} of ${base.need.length} views taken.`}{" "}
+            {base.complete ? "All first photos are taken. Today's photos are compared with them." : `First photos: ${base.need.length - base.missing.length} of ${base.need.length} taken.`}{" "}
             Ticks show views taken today.
           </p>
           <GuidedCapture

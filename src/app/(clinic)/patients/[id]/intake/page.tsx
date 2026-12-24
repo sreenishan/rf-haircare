@@ -25,7 +25,7 @@ export default async function IntakePage({ params, searchParams }: { params: Pro
 
   if (edit && canEdit) {
     return (
-      <Panel title={latest ? "Update hair intake" : "Record hair intake"} className="max-w-[960px]">
+      <Panel title={latest ? "Update the history" : "Write the history"} className="max-w-[960px]">
         <ErrorBanner message={error} />
         <form action={saveClinicIntake}>
           <input type="hidden" name="patientId" value={id} />
@@ -41,17 +41,17 @@ export default async function IntakePage({ params, searchParams }: { params: Pro
 
   return (
     <Panel
-      title="Hair intake"
+      title="Hair history"
       actions={
         <>
           {latest && <Badge tone={latest.source === "app" ? "accent" : "neutral"}>{latest.source === "app" ? "Filled by patient in the app" : "Recorded at the clinic"}</Badge>}
-          {canEdit && <Link href={`/patients/${id}/intake?edit=1`} className={buttonVariants({ variant: "secondary", size: "sm" })}>{latest ? "Update" : "Record intake"}</Link>}
+          {canEdit && <Link href={`/patients/${id}/intake?edit=1`} className={buttonVariants({ variant: "secondary", size: "sm" })}>{latest ? "Update" : "Write the history"}</Link>}
         </>
       }
       className="max-w-[960px]"
     >
       {!latest ? (
-        <EmptyState title="No intake yet" message="Patients usually fill this in the app before the first visit. Staff can also record it at the desk." />
+        <EmptyState title="No history yet" message="Patients usually fill this in the app before the first visit. Staff can also record it at the desk." />
       ) : (
         <>
           <p className="mb-[8px] text-[12.5px] text-ink-3">Submitted {fmtDateTime(latest.submittedAt)}</p>

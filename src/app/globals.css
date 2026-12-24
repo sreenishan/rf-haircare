@@ -270,3 +270,183 @@ table {
     content: none;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Sign-in and sign-up: the landing page's dark look. Re-points the shared
+   tokens inside .auth, so status colours and option tiles stay readable.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.auth {
+  color-scheme: dark;
+  color: #fff;
+  background: #04100e;
+  --color-accent: #5df2a3;
+  --color-accent-hover: #7bf7b6;
+  --color-accent-soft: rgb(93 242 163 / 0.14);
+  --color-accent-border: #5df2a3;
+  --color-ink: #ffffff;
+  --color-ink-2: #b4c6c1;
+  --color-ink-3: #93a8a2;
+  --color-line-2: rgb(255 255 255 / 0.2);
+  --color-neu: rgb(255 255 255 / 0.075);
+  --color-surface-2: rgb(255 255 255 / 0.12);
+  --color-ok: #5df2a3;
+  --color-warn: #f5c469;
+  --color-critical: #ffa39b;
+  --color-critical-soft: rgb(180 35 35 / 0.24);
+  --color-critical-border: rgb(255 163 155 / 0.45);
+  --shadow-raised-sm: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+  --shadow-inset-sm: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+.auth [class~="border-line-2"][class~="bg-white"]:has(:checked) {
+  background-color: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+}
+/* Chrome paints saved logins pale blue; keep them dark. */
+.auth input:-webkit-autofill,
+.auth input:-webkit-autofill:hover,
+.auth input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
+  box-shadow: inset 0 0 0 100px #17231f;
+}
+.auth-hair {
+  height: 52vh;
+}
+.auth-hair::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(4 16 14 / 0.6), rgb(4 16 14 / 0.12) 14vh, #04100e 46vh);
+}
+@media (min-width: 1024px) {
+  .auth-hair {
+    height: auto;
+  }
+  .auth-hair::after {
+    background:
+      linear-gradient(90deg, #04100e 0, rgb(4 16 14 / 0.95) 36%, rgb(4 16 14 / 0.6) 56%, transparent 82%),
+      linear-gradient(0deg, rgb(4 16 14 / 0.6), transparent 30%);
+  }
+}
+@keyframes auth-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes auth-push {
+  to { transform: scale(1.1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth-in > * {
+    animation: auth-in 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .auth-in > :nth-child(2) { animation-delay: 60ms; }
+  .auth-in > :nth-child(3) { animation-delay: 120ms; }
+  .auth-in > :nth-child(n + 4) { animation-delay: 180ms; }
+  @media (min-width: 1024px) {
+    .auth-hair video {
+      transform-origin: 75% 70%;
+      animation: auth-push 26s ease-in-out infinite alternate;
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Dashboard: blocks open along the day, bars rise, amounts show on hover.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.money-bars > :not([data-now]) .money-bar { opacity: 0.55; }
+.money-bars > :is(:hover, :focus-visible) .money-bar { opacity: 1; }
+.money-value { opacity: 0; transition: opacity 150ms ease-out; }
+.money-bars > :is([data-now], :hover, :focus-visible) .money-value { opacity: 1; z-index: 1; }
+.money-bars:has(> :not([data-now]):is(:hover, :focus-visible)) > [data-now] .money-value { opacity: 0; }
+@keyframes day-open {
+  from { opacity: 0; clip-path: inset(0 100% 0 0 round 11px); }
+  to { opacity: 1; clip-path: inset(0 0 0 0 round 11px); }
+}
+@keyframes bar-rise {
+  from { transform: scaleY(0); }
+  to { transform: none; }
+}
+@keyframes pay-bar { from { width: 0; } }
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .day-block { animation: day-open 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both; transition: transform 180ms ease-out; }
+  .money-bar { transform-origin: bottom; animation: bar-rise 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .pay-bar { animation: pay-bar 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .card-in { animation: card-in 550ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+}
+/* Same soft green-white behind the header and the cards, on the redesigned pages. */
+body:has([data-soft]) { --color-surface: #f1f5f4; background: #f1f5f4; }
+@keyframes panel-in { from { opacity: 0; transform: translateX(60px); } }
+@media (prefers-reduced-motion: no-preference) { .side-panel[open] { animation: panel-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1); } }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Patient pages: white cards and clear outlines for the shared panels, fields
+   and buttons, one step larger. Re-points the tokens, as .auth does.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media screen {
+  .soft-pages {
+    --color-ink: #0d2421;
+    --color-ink-2: #334d48;
+    --color-ink-3: #48605b;
+    --color-line: #dbe5e2;
+    --color-line-2: #b9d0ca;
+    --color-neu: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-2: #eaf0ee;
+    --color-surface-3: #f3f7f6;
+    --color-accent-soft: #e3f5ee;
+    --shadow-card: 0 0 0 1px #dbe5e2;
+    --shadow-raised-sm: inset 0 0 0 1px #b9d0ca;
+    --shadow-inset: inset 0 0 0 1px #a9bdb7;
+    --shadow-inset-sm: inset 0 0 0 1px #dbe5e2;
+    --shadow-accent: none;
+    --shadow-danger: none;
+  }
+  .soft-pages [class~="border-line-2"][class~="bg-white"]:has(:checked) {
+    background-color: var(--color-accent-soft);
+    box-shadow: inset 0 0 0 1.5px var(--color-accent);
+  }
+  .soft-pages :is([class*="text-[11px]"], [class*="text-[11.5px]"], [class*="text-[12px]"], .microlabel) { font-size: 13px; line-height: 1.45; }
+  .soft-pages :is([class*="text-[12.5px]"], [class*="text-[13px]"]):not([class*="font-semibold"][class*="rounded-full"]) { font-size: 14px; line-height: 1.45; }
+  .soft-pages [class*="text-[13.5px]"] { font-size: 15px; }
+  .soft-pages :is(.microlabel, th) { letter-spacing: 0; text-transform: none; font-weight: 600; }
+  .soft-pages th { font-size: 13.5px; }
+  .soft-pages td { padding-block: 8px; }
+  .soft-pages input[type="time"] { min-width: 132px; }
+  .soft-pages .rtable.rtable-ready td::before { font-size: 14px; letter-spacing: 0; text-transform: none; }
+  @media (max-width: 639.98px) { .soft-pages .rtable.rtable-ready td:is(:empty, :has(> :only-child:empty)) { display: none; } }
+  .soft-pages header > h2[class*="text-[15px]"] { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+  .soft-pages :is([class~="h-[30px]"], [class~="h-[34px]"]) { height: 38px; }
+  .soft-pages :is([class~="h-[36px]"], [class~="h-[38px]"]):is(a, button, input, select, label) { height: 42px; }
+}
+/* Patient cards: the newest photo slides over the first one. */
+.photo-card { transition: transform 250ms ease-out, box-shadow 250ms ease-out; }
+.photo-card:is(:hover, :focus-visible) { box-shadow: 0 14px 30px rgb(11 43 38 / 0.14); }
+.photo-now { clip-path: inset(0 100% 0 0); }
+.photo-line { left: 0; opacity: 0; }
+.photo-card:is(:hover, :focus-visible) .photo-now { clip-path: inset(0); }
+.photo-card:is(:hover, :focus-visible) .photo-line { left: 100%; opacity: 1; }
+@media (hover: none) {
+  .photo-card .photo-now { clip-path: inset(0 0 0 50%); }
+  .photo-card .photo-line { left: 50%; opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .photo-card:is(:hover, :focus-visible) { transform: translateY(-4px); }
+  .photo-now { transition: clip-path 800ms cubic-bezier(0.5, 0, 0.2, 1); }
+  .photo-line { transition: left 800ms cubic-bezier(0.5, 0, 0.2, 1), opacity 200ms; }
+}
+/* Patient app: the ring fills on opening and at each tick. */
+@keyframes ring-fill { from { stroke-dashoffset: 100; } }
+@keyframes dose-pop { 50% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: no-preference) {
+  .dose-ring { animation: ring-fill 900ms cubic-bezier(0.2, 0.8, 0.2, 1); transition: stroke-dashoffset 700ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms; }
+  .dose-pop { animation: dose-pop 350ms ease-out; }
+}
+/* On/off switch for a checkbox. */
+.soft-switch { appearance: none; flex: none; width: 54px; height: 32px; border-radius: 99px; background: #7d958e; padding: 3px; cursor: pointer; transition: background 200ms; }
+.soft-switch::after { content: ""; display: block; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform 200ms; }
+.soft-switch:checked { background: var(--color-accent); }
+.soft-switch:checked::after { transform: translateX(22px); }

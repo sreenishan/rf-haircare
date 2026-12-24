@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, BellOff } from "lucide-react";
+import { Bell } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const KEY = "hs-reminders";
 
@@ -39,30 +40,37 @@ export function ReminderToggle({ times }: { times: { time: string; label: string
     if (on) {
       setOn(false);
       try { localStorage.setItem(KEY, "0"); } catch {}
-      setMsg("Reminders off on this device.");
+      setMsg("Reminders are off.");
       return;
     }
     if (typeof Notification === "undefined") {
-      setMsg("This browser can't show reminders. The RF Health app on your phone sends them.");
+      setMsg("This browser can't show reminders.");
       return;
     }
     const perm = await Notification.requestPermission();
     if (perm !== "granted") {
-      setMsg("Notifications are blocked. Allow them in your browser settings to get reminders.");
+      setMsg("Reminders are blocked. Allow notifications in your browser settings.");
       return;
     }
     setOn(true);
     try { localStorage.setItem(KEY, "1"); } catch {}
     const left = times.filter((t) => t.time > `${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`).length;
-    setMsg(`Reminders on. ${left} more today.`);
+    setMsg(`Reminders are on. ${left} more today.`);
   }
 
   return (
     <div>
-      <button type="button" onClick={toggle} className="flex h-[40px] w-full items-center justify-center gap-[8px] rounded-[12px] bg-surface text-[13.5px] font-medium text-accent shadow-[var(--shadow-raised-sm)] active:shadow-[var(--shadow-inset-sm)] hover:bg-accent-soft">
-        {on ? <BellOff size={16} /> : <Bell size={16} />} {on ? "Turn off reminders on this device" : "Turn on reminders on this device"}
-      </button>
-      {msg && <p role="status" className="mt-[6px] text-center text-[12.5px] text-ink-3">{msg}</p>}
+      <div className="flex items-center gap-[13px]">
+        <Bell size={23} className="shrink-0 text-accent" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p id="reminders" className="text-[15.5px] font-semibold">Reminders</p>
+          <p className="text-[14px] text-ink-3">On this phone, while the app is open</p>
+        </div>
+        <button type="button" role="switch" aria-checked={on} aria-labelledby="reminders" onClick={toggle} className={cn("h-[32px] w-[54px] shrink-0 rounded-full p-[3px] transition-colors duration-200", on ? "bg-accent" : "bg-[#8ba39c]")}>
+          <span className={cn("block size-[26px] rounded-full bg-[#fff] transition-transform duration-200", on && "translate-x-[22px]")} />
+        </button>
+      </div>
+      {msg && <p role="status" className="mt-[10px] text-[14px] text-ink-2">{msg}</p>}
     </div>
   );
 }

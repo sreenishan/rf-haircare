@@ -52,7 +52,7 @@ const SPECS: Record<TableName | "packagePayments", Spec> = {
   users: { table: "users", cols: cols("id:int username name role title patientId:int active:bool createdAt:ts"), pk: ["id"], order: "id" },
   patients: {
     table: "patients",
-    cols: cols("id:int uhid name age:int sex phone city source doctorId:int enrolledAt:ts status abhaNumber appActivatedAt:ts appCode pattern"),
+    cols: cols("id:int uhid name age:int sex phone city source doctorId:int enrolledAt:ts status abhaNumber appActivatedAt:ts appCode appCodeAt:ts appCodeTries:int pattern"),
     pk: ["id"],
     order: "id",
   },
@@ -100,7 +100,7 @@ const SPECS: Record<TableName | "packagePayments", Spec> = {
   },
   appointments: {
     table: "appointments",
-    cols: cols("id:int name phone age:int sex city concern doctorId:int scheduledAt:ts durationMin:int status patientId:int notes bookedBy bookedAt:ts arrivedAt:ts closedNote"),
+    cols: cols("id:int name phone age:int sex city concern doctorId:int scheduledAt:ts durationMin:int status patientId:int notes bookedBy bookedAt:ts arrivedAt:ts closedNote movedFrom:ts cancelAlertAt:ts"),
     pk: ["id"],
     order: "scheduled_at, id",
   },

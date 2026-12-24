@@ -32,7 +32,7 @@ export default async function CaseSheetPage({ params, searchParams }: { params: 
       <div className="col-span-12 space-y-[20px] xl:col-span-8">
         <ErrorBanner message={error} />
         {isNew && canWrite ? (
-          <Panel title="New hair case sheet">
+          <Panel title="New examination">
             <form action={saveCaseSheet}>
               <input type="hidden" name="patientId" value={id} />
               <FormSection title="Examination">
@@ -69,19 +69,19 @@ export default async function CaseSheetPage({ params, searchParams }: { params: 
               </FormSection>
               <div className="mt-[24px] flex justify-end gap-[8px] border-t border-line pt-[20px]">
                 <Link href={`/patients/${id}/case-sheet`} className={buttonVariants({ variant: "ghost" })}>Cancel</Link>
-                <Button type="submit">Sign case sheet</Button>
+                <Button type="submit">Sign examination</Button>
               </div>
             </form>
           </Panel>
         ) : null}
 
         <Panel
-          title="Case sheets"
-          actions={canWrite && !isNew && <Link href={`/patients/${id}/case-sheet?new=1`} className={buttonVariants({ size: "sm" })}>New case sheet</Link>}
+          title="Examinations"
+          actions={canWrite && !isNew && <Link href={`/patients/${id}/case-sheet?new=1`} className={buttonVariants({ size: "sm" })}>New examination</Link>}
           bodyClassName="p-0"
         >
           {sheets.length === 0 ? (
-            <EmptyState title="No case sheet yet" message="The doctor records the examination, trichoscopy and diagnosis at the first visit." />
+            <EmptyState title="Not examined yet" message="The doctor records the examination, trichoscopy and diagnosis at the first visit." />
           ) : (
             <ul className="divide-y divide-line">
               {sheets.map((c) => (

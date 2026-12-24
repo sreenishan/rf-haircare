@@ -1,269 +1,251 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { CalendarPlus, CalendarX, Camera, IndianRupee, Image as ImageIcon, Inbox, Plus, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/pg";
-import { baselineStatus, dashboardMetrics, isOverdue, patientById } from "@/lib/hair";
+import { dashboardMetrics } from "@/lib/hair";
+import { dayEvents, jobs, moneyByMonth, photoPair, type DayEvent, type Job } from "@/lib/day";
 import { VIEW_LABEL } from "@/lib/constants";
-import { PageHeader, Panel, EmptyState } from "@/components/ui/panel";
-import { Badge, Meter, StatusBadge, toneFor } from "@/components/ui/badge";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { addDays, daysBetween, fmtDate, fmtDay, fmtTime, inr, isoDay } from "@/lib/utils";
+import { alignStyle } from "@/components/photo-frame";
+import { DayLine } from "@/components/dashboard/day-line";
+import { LiveRefresh } from "@/components/dashboard/live-refresh";
+import { MoneyChart } from "@/components/dashboard/money-chart";
+import { Card, CardHead } from "@/components/ui/soft";
+import { cn, fmtDate, fmtTime, inr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Dashboard" };
 
+const JOBS_SHOWN = 5;
+
 export default async function DashboardPage() {
   const user = await requireUser();
+  const owner = user.role === "owner";
   const s = await db();
+  const now = new Date();
   const m = dashboardMetrics(s);
-  const today = new Date();
-  const weekEnd = isoDay(addDays(today, 7));
-  const mine = user.role === "doctor";
+  const events = dayEvents(s, user);
+  const waiting = owner
+    ? (await q<{ demos: number }>("SELECT count(*)::int AS demos FROM demo_requests WHERE contacted_at IS NULL"))[0]
+    : { demos: 0 };
+  const todo = jobs(s, user, waiting);
 
-  const upcoming = s.reviews
-    .filter((r) => r.status === "scheduled" && !isOverdue(r) && r.dueDate <= weekEnd)
-    .filter((r) => !mine || patientById(s, r.patientId)?.doctorId === user.id)
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-  const attention = m.missed
-    .filter((r) => patientById(s, r.patientId)?.status === "active")
-    .sort((a, b) => b.dueDate.localeCompare(a.dueDate));
-  const incomplete = s.patients
-    .filter((p) => p.status === "active")
-    .map((p) => ({ p, b: baselineStatus(s, p) }))
-    .filter((x) => !x.b.complete);
-  const firstVisits = s.appointments
-    .filter((a) => (a.status === "booked" || a.status === "arrived") && isoDay(new Date(a.scheduledAt)) === isoDay(today))
-    .filter((a) => !mine || !a.doctorId || a.doctorId === user.id)
-    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
-  const todaySessions = s.treatmentSessions
-    .filter((x) => x.status === "scheduled" && isoDay(new Date(x.scheduledAt)) === isoDay(today))
-    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
-  const pendingReferrals = s.skinReferrals.filter((r) => r.status === "pending").length;
-  const accessRequests =
-    user.role === "owner"
-      ? (await q<{ n: number }>("SELECT count(*)::int AS n FROM access_requests WHERE status = 'pending'"))[0].n
-      : 0;
+  const doctors = s.users.filter((u) => u.role === "doctor" || events.some((e) => e.doctorId === u.id)).filter((u) => u.active || events.some((e) => e.doctorId === u.id));
+  const lanes = owner
+    ? [
+        ...doctors.map((d) => ({ label: shortName(d.name), events: events.filter((e) => e.doctorId === d.id) })),
+        { label: "No doctor yet", events: events.filter((e) => !doctors.some((d) => d.id === e.doctorId)) },
+      ].filter((l) => l.label !== "No doctor yet" || l.events.length > 0)
+    : [
+        { label: "First visits", events: events.filter((e) => e.kind === "visit") },
+        { label: "Reviews", events: events.filter((e) => e.kind === "review") },
+        { label: "Sessions", events: events.filter((e) => e.kind === "session") },
+      ];
+
+  const months = moneyByMonth(s);
+  const month = months[months.length - 1];
+  const newPatients = s.patients.filter((p) => p.status !== "erased" && sameMonth(new Date(p.enrolledAt), now)).length;
+  const pair = owner ? undefined : photoPair(s, user, events);
 
   const targets = [
-    { label: "Full baseline photo set", value: m.baseline.pct, target: 90, detail: `${m.baseline.n} of ${m.baseline.d} hair patients` },
-    { label: "Patients who activated the app", value: m.app.pct, target: 60, detail: `${m.app.n} of ${m.app.d} hair patients` },
-    { label: "Logging doses 5+ days a week, month one", value: m.logging.pct, target: 50, detail: `${m.logging.n} of ${m.logging.d} app users` },
-    { label: "Six-week reviews attended on time", value: m.sixWeek.pct, target: 70, detail: `${m.sixWeek.n} of ${m.sixWeek.d} due so far` },
+    { label: "Full set of first photos", ...m.baseline, target: 90, of: "patients" },
+    { label: "Patients using the app", ...m.app, target: 60, of: "patients" },
+    { label: "Doses logged 5+ days a week, first month", ...m.logging, target: 50, of: "app users" },
+    { label: "Six-week reviews on time", ...m.sixWeek, target: 70, of: "due so far" },
   ];
 
   return (
-    <>
-      <PageHeader
-        title="Hair & Scalp dashboard"
-        subtitle={`${fmtDate(today)} · ${m.active} active hair patients · ${pendingReferrals} Skin referrals waiting`}
-      />
-
-      {accessRequests > 0 && (
-        <Link
-          href="/users"
-          className="mb-[16px] flex items-center justify-between gap-[12px] rounded-[12px] border border-info-border bg-info-soft px-[16px] py-[12px] text-[13.5px] text-ink hover:border-info"
-        >
-          <span>
-            <span className="font-semibold">{accessRequests} access request{accessRequests === 1 ? "" : "s"}</span> waiting for your approval
-          </span>
-          <span className="inline-flex items-center gap-[4px] font-medium text-info">Review <ArrowRight className="size-[14px]" aria-hidden /></span>
+    <div data-soft className="space-y-[18px] text-[#0d2421]">
+      <LiveRefresh />
+      <header className="card-in flex flex-wrap items-center justify-between gap-[16px]">
+        <div>
+          <h1 className="text-[27px] font-bold leading-[1.1] tracking-[-0.04em] sm:text-[34px]">
+            Good {now.getHours() < 12 ? "morning" : now.getHours() < 17 ? "afternoon" : "evening"}, {shortName(user.name)}
+          </h1>
+          <p className="mt-[7px] text-[16px] text-[#48605b]">{daySummary(events, now, owner)}</p>
+        </div>
+        <Link href="/appointments#book" className="inline-flex h-[42px] items-center gap-[7px] rounded-[11px] bg-accent px-[16px] text-[14.5px] font-semibold text-white hover:bg-accent-hover">
+          <Plus className="size-[18px]" aria-hidden /> New appointment
         </Link>
+      </header>
+
+      {owner && (
+        <Card delay={60} className="grid grid-cols-2 lg:grid-cols-4">
+          <Figure label={`Received in ${month.long}`} value={inr(month.total)} />
+          <Figure label="Still to collect" value={inr(m.revenue.outstanding)} />
+          <Figure label={`New patients in ${month.long}`} value={String(newPatients)} />
+          <Figure label="Reviews attended on time" value={m.reviewsOnTime.d ? `${m.reviewsOnTime.pct}%` : "–"} />
+        </Card>
       )}
 
-      <section aria-label="Pilot targets" className="mb-[20px] grid gap-[12px] sm:grid-cols-2 xl:grid-cols-4">
-        {targets.map((t) => (
-          <div key={t.label} className="rounded-[12px] border border-line bg-white px-[18px] py-[16px] shadow-[var(--shadow-card)]">
-            <div className="flex items-start justify-between gap-[8px]">
-              <p className="text-[12.5px] leading-[17px] text-ink-2">{t.label}</p>
-              <Badge tone={toneFor(t.value, t.target)}>Target {t.target}%</Badge>
+      <Card delay={120}>
+        <CardHead title={`Today, ${now.toLocaleDateString("en-IN", { weekday: "long" })} ${now.toLocaleDateString("en-IN", { day: "numeric", month: "long" })}`} href="/appointments" link="Appointments" />
+        {events.length > 0 ? (
+          <DayLine lanes={lanes} now={now.getHours() * 60 + now.getMinutes()} />
+        ) : (
+          <Empty title="Nobody is booked today">First visits, reviews and sessions show here on their day.</Empty>
+        )}
+      </Card>
+
+      <div className="grid items-start gap-[18px] xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        <Card delay={180}>
+          <CardHead title="Needs you" tag={todo.length ? `${todo.length} open` : undefined} />
+          {todo.length === 0 ? (
+            <Empty title="All done">Missed reviews, new photos and other jobs show here.</Empty>
+          ) : (
+            <>
+              <ul>{todo.slice(0, JOBS_SHOWN).map((j) => <JobRow key={j.key} job={j} />)}</ul>
+              {todo.length > JOBS_SHOWN && (
+                <details className="border-t border-[#dbe5e2]">
+                  <summary className="cursor-pointer px-[20px] py-[14px] text-[14.5px] font-semibold text-accent hover:underline">Show {todo.length - JOBS_SHOWN} more</summary>
+                  <ul>{todo.slice(JOBS_SHOWN).map((j) => <JobRow key={j.key} job={j} />)}</ul>
+                </details>
+              )}
+            </>
+          )}
+        </Card>
+
+        {owner ? (
+          <Card delay={240}>
+            <CardHead title="Money received each month" href="/billing" link="Billing" />
+            <div className="px-[20px] pb-[20px]">
+              <MoneyChart months={months} />
+              <dl className="mt-[16px] grid grid-cols-3 gap-[12px] border-t border-[#dbe5e2] pt-[14px]">
+                <Small label="Packages, all time" value={inr(m.revenue.packages)} />
+                <Small label="Products, all time" value={inr(m.revenue.products)} />
+                <Small label="For each patient" value={inr(m.revenue.perPatient)} />
+              </dl>
             </div>
-            <p className="mt-[10px] text-[28px] font-semibold leading-none tracking-[-0.02em] text-ink tnum">{t.value}%</p>
-            <p className="mt-[6px] text-[12px] text-ink-3">{t.detail}</p>
-            <div className="mt-[10px] h-[4px] overflow-hidden rounded-full bg-surface-2">
-              <div className="h-full rounded-full bg-accent" style={{ width: `${t.value}%` }} />
-            </div>
-          </div>
-        ))}
-      </section>
-
-      <div className="grid grid-cols-12 gap-[20px]">
-        <div className="col-span-12 space-y-[20px] xl:col-span-8">
-          <Panel
-            title="Needs attention: missed or overdue reviews"
-            actions={<Link href="/reviews?tab=missed" className="text-[13px] font-medium text-accent hover:underline">Open scheduler</Link>}
-            bodyClassName="p-0"
-          >
-            {attention.length === 0 ? (
-              <EmptyState title="No missed reviews" message="Every review that has fallen due was attended." />
+          </Card>
+        ) : (
+          <Card delay={240}>
+            {pair ? (
+              <>
+                <CardHead title={`${pair.patient.name}, ${VIEW_LABEL[pair.after.view].toLowerCase()}`} href={`/patients/${pair.patient.id}/photos/compare?view=${pair.after.view}`} link="Compare photos" />
+                <div className="px-[20px] pb-[20px]">
+                  <div className="grid grid-cols-2 gap-[8px]">
+                    {[pair.before, pair.after].map((ph, i) => (
+                      <figure key={ph.id} className="relative aspect-[4/3] overflow-hidden rounded-[12px] bg-[#edf1f0]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={`/api/photos/${ph.id}`} alt={`${VIEW_LABEL[ph.view]}, ${fmtDate(ph.takenAt)}`} className="size-full object-cover" style={alignStyle(ph, true)} />
+                        <figcaption className="absolute bottom-[8px] left-[8px] rounded-[7px] bg-[#04100e]/85 px-[8px] py-[2px] text-[13px] font-semibold text-white">{i ? "Latest" : "First"}, {fmtDate(ph.takenAt)}</figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                  <p className="mt-[10px] text-[14px] text-[#48605b]">{pair.today ? "Coming today. " : "Newest photos. "}The patient sees this only after you share it.</p>
+                </div>
+              </>
             ) : (
-              <Table>
-                <THead>
-                  <tr>
-                    <TH>Patient</TH>
-                    <TH>Review</TH>
-                    <TH>Was due</TH>
-                    <TH>Status</TH>
-                    <TH className="text-right">Action</TH>
-                  </tr>
-                </THead>
-                <TBody>
-                  {attention.map((r) => {
-                    const p = patientById(s, r.patientId)!;
-                    return (
-                      <TR key={r.id}>
-                        <TD>
-                          <Link href={`/patients/${p.id}`} className="font-medium text-ink hover:text-accent">{p.name}</Link>
-                          <div className="text-[12px] text-ink-3">{p.phone}</div>
-                        </TD>
-                        <TD>{r.label}</TD>
-                        <TD>
-                          {fmtDate(r.dueDate)}
-                          <div className="text-[12px] text-critical">{daysBetween(r.dueDate, today)} days ago</div>
-                        </TD>
-                        <TD>{r.status === "missed" ? <StatusBadge status="missed" /> : <Badge tone="critical" dot>Overdue</Badge>}</TD>
-                        <TD className="text-right">
-                          <Link href={`/patients/${p.id}/reviews`} className="text-[13px] font-medium text-accent hover:underline">Rebook</Link>
-                        </TD>
-                      </TR>
-                    );
-                  })}
-                </TBody>
-              </Table>
+              <>
+                <CardHead title="Photo progress" />
+                <Empty title="Nothing to compare yet">When a patient has a second photo of the same view, both show here.</Empty>
+              </>
             )}
-          </Panel>
-
-          <Panel title="Reviews in the next 7 days" bodyClassName="p-0">
-            {upcoming.length === 0 ? (
-              <EmptyState title="No reviews this week" message="Reviews are booked automatically at the doctor's set points when a patient is enrolled." />
-            ) : (
-              <Table>
-                <THead>
-                  <tr>
-                    <TH>Date</TH>
-                    <TH>Patient</TH>
-                    <TH>Review</TH>
-                    <TH>Mode</TH>
-                  </tr>
-                </THead>
-                <TBody>
-                  {upcoming.map((r) => {
-                    const p = patientById(s, r.patientId)!;
-                    return (
-                      <TR key={r.id}>
-                        <TD className="whitespace-nowrap">{fmtDay(r.dueDate)}{r.slot ? `, ${r.slot}` : ""}</TD>
-                        <TD><Link href={`/patients/${p.id}`} className="font-medium hover:text-accent">{p.name}</Link></TD>
-                        <TD>{r.label}</TD>
-                        <TD><Badge tone={r.mode === "online" ? "info" : "neutral"}>{r.mode === "online" ? "Online" : "In clinic"}</Badge></TD>
-                      </TR>
-                    );
-                  })}
-                </TBody>
-              </Table>
-            )}
-          </Panel>
-
-          <Panel title="Baseline photo sets still incomplete" bodyClassName="p-0">
-            {incomplete.length === 0 ? (
-              <EmptyState title="Every active patient has a full baseline set" message="New patients appear here until all their standard views are taken." />
-            ) : (
-              <ul className="divide-y divide-line">
-                {incomplete.map(({ p, b }) => (
-                  <li key={p.id} className="flex flex-wrap items-center gap-[12px] px-[20px] py-[12px]">
-                    <div className="min-w-0 flex-1">
-                      <Link href={`/patients/${p.id}`} className="font-medium text-ink hover:text-accent">{p.name}</Link>
-                      <p className="text-[12.5px] text-ink-3">Missing: {b.missing.map((v) => VIEW_LABEL[v]).join(", ")}</p>
-                    </div>
-                    <Link href={`/patients/${p.id}/photos/capture?view=${b.missing[0]}`} className="inline-flex h-[30px] items-center gap-[6px] rounded-[10px] px-[12px] text-[12.5px] font-medium bg-surface text-accent shadow-[var(--shadow-raised-sm)] hover:text-accent-hover active:shadow-[var(--shadow-inset-sm)]">
-                      Take photos <ArrowRight size={14} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        </div>
-
-        <div className="col-span-12 space-y-[20px] xl:col-span-4">
-          <Panel title="Hair service revenue">
-            <dl className="space-y-[12px]">
-              <Row label="Revenue per hair patient" value={inr(m.revenue.perPatient)} strong />
-              <Row label="Package payments received" value={inr(m.revenue.packages)} />
-              <Row label="Product sales collected" value={inr(m.revenue.products)} />
-              <Row label="Outstanding on packages" value={inr(m.revenue.outstanding)} />
-            </dl>
-            <div className="mt-[16px] border-t border-line pt-[14px]">
-              <p className="mb-[6px] text-[12.5px] text-ink-2">Package sessions completed</p>
-              <Meter value={m.packages.pct} label="Package completion" />
-              <p className="mt-[4px] text-[12px] text-ink-3">{m.packages.n} of {m.packages.d} sessions sold</p>
-            </div>
-            <div className="mt-[14px] border-t border-line pt-[14px]">
-              <p className="mb-[6px] text-[12.5px] text-ink-2">All reviews attended on time</p>
-              <Meter value={m.reviewsOnTime.pct} label="Reviews on time" />
-            </div>
-          </Panel>
-
-          <Panel title="First visits today" bodyClassName="p-0" actions={<Link href="/appointments" className="text-[13px] font-medium text-accent hover:underline">Appointments</Link>}>
-            {firstVisits.length === 0 ? (
-              <EmptyState title="No first visits today" message="New patients booked under Appointments appear here on their day." />
-            ) : (
-              <ul className="divide-y divide-line">
-                {firstVisits.map((a) => (
-                  <li key={a.id} className="flex items-center justify-between gap-[12px] px-[20px] py-[12px]">
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-ink">{a.name}</p>
-                      <p className="truncate text-[12.5px] text-ink-3">{a.status === "arrived" ? "Checked in" : "Booked"}{a.concern ? ` · ${a.concern}` : ""}</p>
-                    </div>
-                    <span className="shrink-0 text-[13px] tnum text-ink-2">{fmtTime(a.scheduledAt)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-
-          <Panel title="Today's sessions" bodyClassName="p-0">
-            {todaySessions.length === 0 ? (
-              <EmptyState title="No sessions today" message="Sessions booked from packages appear here on their day." />
-            ) : (
-              <ul className="divide-y divide-line">
-                {todaySessions.map((x) => {
-                  const p = patientById(s, x.patientId)!;
-                  const pkg = s.packages.find((k) => k.id === x.packageId)!;
-                  return (
-                    <li key={x.id} className="flex items-center justify-between gap-[12px] px-[20px] py-[12px]">
-                      <div>
-                        <Link href={`/patients/${p.id}/sessions`} className="font-medium hover:text-accent">{p.name}</Link>
-                        <p className="text-[12.5px] text-ink-3">{pkg.sessionType} · session {x.number} of {pkg.totalSessions}</p>
-                      </div>
-                      <span className="text-[13px] tnum text-ink-2">{fmtTime(x.scheduledAt)}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Panel>
-
-          <Panel title="Skin module referrals">
-            <p className="text-[13px] leading-[20px] text-ink-2">
-              Skin patients who answered yes to <span className="font-medium text-ink">&ldquo;Hair or scalp concerns?&rdquo;</span> at intake.
-            </p>
-            <p className="mt-[12px] text-[28px] font-semibold leading-none tnum">{pendingReferrals}</p>
-            <p className="mt-[4px] text-[12px] text-ink-3">waiting to be offered the hair service</p>
-            <Link href="/patients/referrals" className="mt-[14px] inline-flex items-center gap-[6px] text-[13px] font-medium text-accent hover:underline">
-              Review referrals <ArrowRight size={14} />
-            </Link>
-          </Panel>
-        </div>
+          </Card>
+        )}
       </div>
-    </>
+
+      <Card delay={300}>
+        <CardHead title="Clinic targets" />
+        <dl className="grid gap-x-[28px] gap-y-[18px] px-[20px] pb-[20px] sm:grid-cols-2 xl:grid-cols-4">
+          {targets.map((t) => (
+            <div key={t.label}>
+              <dt className="text-[14px] text-[#48605b]">{t.label}</dt>
+              <dd className="mt-[3px]">
+                {t.d === 0 ? (
+                  <span className="text-[15px] font-semibold">No data yet</span>
+                ) : (
+                  <span className="text-[14px] text-[#48605b]"><b className="mr-[6px] text-[20px] tracking-[-0.03em] text-[#0d2421]">{t.pct}%</b>{t.n} of {t.d} {t.of}</span>
+                )}
+                <span aria-hidden className="relative mt-[8px] block h-[8px] rounded-full bg-[#dfe8e5]">
+                  <span className="block h-full rounded-full bg-accent" style={{ width: `${t.pct}%` }} />
+                  <span className="absolute inset-y-[-3px] w-[2px] bg-[#0d2421]" style={{ left: `${t.target}%` }} />
+                </span>
+                <span className="mt-[6px] block text-[13px] text-[#48605b]">Target {t.target}%{t.d > 0 && (t.pct >= t.target ? ", reached" : ", not reached yet")}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+    </div>
   );
 }
 
-function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+const sameMonth = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
+
+/** "Dr. Meera Shah" → "Dr. Meera"; "Olive Owner" → "Olive". */
+function shortName(name: string) {
+  const parts = name.trim().split(/\s+/);
+  return /^dr\.?$/i.test(parts[0]) && parts[1] ? `${parts[0]} ${parts[1]}` : parts[0];
+}
+
+function daySummary(events: DayEvent[], now: Date, owner: boolean) {
+  if (events.length === 0) return "Nobody is booked today.";
+  const visits = `${events.length} ${events.length === 1 ? "visit" : "visits"} today`;
+  const here = events.filter((e) => e.state === "here");
+  if (owner) {
+    const done = events.filter((e) => e.state === "done").length;
+    return `${visits}. ${done} finished${here.length ? `, ${here.length} waiting now` : ""}.`;
+  }
+  const minute = now.getHours() * 60 + now.getMinutes();
+  const next = events.find((e) => e.state === "later" && e.start !== null && e.start >= minute);
+  const at = next && fmtTime(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, next.start!));
+  return [
+    here.length === 1 ? `${here[0].name} is waiting now.` : here.length > 1 ? `${here.length} people are waiting now.` : `${visits}.`,
+    next && `${next.name} is next at ${at}.`,
+  ].filter(Boolean).join(" ");
+}
+
+function Empty({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-[12px]">
-      <dt className="text-[13px] text-ink-2">{label}</dt>
-      <dd className={strong ? "text-[18px] font-semibold tnum text-ink" : "text-[13.5px] font-medium tnum text-ink"}>{value}</dd>
+    <div className="px-[20px] pb-[26px] pt-[6px]">
+      <p className="text-[15px] font-semibold">{title}</p>
+      <p className="mt-[3px] text-[14px] text-[#48605b]">{children}</p>
     </div>
+  );
+}
+
+function Figure({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="border-[#dbe5e2] px-[16px] py-[15px] even:border-l max-lg:[&:nth-child(n+3)]:border-t lg:px-[20px] lg:[&:nth-child(3)]:border-l">
+      <p className="text-[14px] text-[#48605b]">{label}</p>
+      <p className="mt-[3px] text-[23px] font-bold leading-[1.2] tracking-[-0.035em] tnum lg:text-[28px]">{value}</p>
+    </div>
+  );
+}
+
+function Small({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-[13px] text-[#48605b]">{label}</dt>
+      <dd className="mt-[2px] text-[15px] font-semibold tnum">{value}</dd>
+    </div>
+  );
+}
+
+const JOB_ICON: Record<Job["icon"], [LucideIcon, string]> = {
+  online: [CalendarPlus, "bg-[#e3f5ee] text-accent"],
+  missed: [CalendarX, "bg-[#fdeceb] text-[#b42323]"],
+  camera: [Camera, "bg-[#fdf1dc] text-[#8f4a06]"],
+  photos: [ImageIcon, "bg-[#e3f5ee] text-accent"],
+  money: [IndianRupee, "bg-[#fdf1dc] text-[#8f4a06]"],
+  demo: [Inbox, "bg-[#e3f5ee] text-accent"],
+  referral: [Users, "bg-[#e3f5ee] text-accent"],
+  privacy: [ShieldCheck, "bg-[#fdeceb] text-[#b42323]"],
+};
+
+function JobRow({ job }: { job: Job }) {
+  const [Icon, tone] = JOB_ICON[job.icon];
+  return (
+    <li className="flex flex-wrap items-center gap-x-[14px] gap-y-[10px] border-t border-[#dbe5e2] px-[14px] py-[12px] sm:flex-nowrap sm:px-[20px]">
+      <span className={cn("flex size-[42px] shrink-0 items-center justify-center rounded-[12px]", tone)}><Icon className="size-[19px]" aria-hidden /></span>
+      <div className="min-w-0 flex-1 basis-[60%] sm:basis-0">
+        <p className="text-[15px] font-semibold">{job.title}</p>
+        <p className="text-[14px] text-[#48605b]">{job.detail}</p>
+      </div>
+      <Link href={job.href} aria-label={`${job.action}: ${job.title}`} className="inline-flex h-[42px] w-full shrink-0 items-center justify-center rounded-[11px] border border-[#b9d0ca] px-[15px] text-[14.5px] font-semibold text-accent hover:bg-[#e3f5ee] sm:w-auto">
+        {job.action}
+      </Link>
+    </li>
   );
 }

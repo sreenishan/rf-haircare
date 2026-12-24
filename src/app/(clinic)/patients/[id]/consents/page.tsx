@@ -29,7 +29,7 @@ export default async function ConsentsPage({ params, searchParams }: { params: P
     <div className="grid grid-cols-12 gap-[20px]">
       <div className="col-span-12 space-y-[20px] xl:col-span-8">
         <ErrorBanner message={error} />
-        <Panel title="Consent per purpose" bodyClassName="p-0">
+        <Panel title="Consent" bodyClassName="p-0">
           <ul className="divide-y divide-line">
             {PURPOSES.map((purpose) => {
               const active = consents.find((c) => c.purpose === purpose && !c.revokedAt);

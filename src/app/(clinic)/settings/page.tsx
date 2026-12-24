@@ -1,49 +1,51 @@
 import { db } from "@/lib/store";
 import { saveSettings } from "@/app/actions/settings";
-import { PageHeader, Panel } from "@/components/ui/panel";
-import { Button } from "@/components/ui/button";
-import { Field, FieldGrid, FormSection, Input } from "@/components/ui/field";
-import { ErrorBanner } from "@/components/form-bits";
+import { DaysPicker } from "@/components/settings/days-picker";
+import { SendForm } from "@/components/ui/side-panel";
+import { Card, CardHead, SoftField, SoftPage, softPrimary } from "@/components/ui/soft";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Clinic settings" };
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
+const muted = "text-[15px] text-[#48605b]";
+
+export default async function SettingsPage() {
   const st = (await db()).settings;
   return (
-    <>
-      <PageHeader title="Clinic settings" subtitle="Clinic details on printed documents, export policy and the patient app's photo rhythm." />
-      <ErrorBanner message={error} />
-      <div className="grid max-w-[960px] gap-[20px]">
-        <Panel>
-          <form action={saveSettings}>
-            <FormSection title="Clinic">
-              <FieldGrid>
-                <Field label="Clinic name" required span={6}><Input name="clinicName" defaultValue={st.clinicName} required /></Field>
-                <Field label="Phone" span={6}><Input name="clinicPhone" defaultValue={st.clinicPhone} /></Field>
-                <Field label="Address" span={12}><Input name="clinicAddress" defaultValue={st.clinicAddress} /></Field>
-              </FieldGrid>
-            </FormSection>
-            <FormSection title="Photos and exports">
-              <FieldGrid>
-                <Field label="Home photo reminder, every (days)" span={6} hint="The app asks for the standard home views this often.">
-                  <Input name="homePhotoIntervalDays" type="number" min={7} max={90} defaultValue={st.homePhotoIntervalDays} />
-                </Field>
-              </FieldGrid>
-              <label className="mt-[16px] flex items-start gap-[10px] rounded-[10px] border border-line px-[14px] py-[12px]">
-                <input type="checkbox" name="exportsEnabled" defaultChecked={st.exportsEnabled} className="mt-[3px] h-[15px] w-[15px] accent-[#0f766e]" />
+    <SoftPage title="Clinic settings" text="Your details, photo reminders and exports." actions={<button type="submit" form="settings" className={cn(softPrimary, "max-sm:hidden")}>Save changes</button>}>
+      <SendForm id="settings" action={saveSettings} submit="Save changes" className="gap-[18px]" buttonClass="sm:hidden">
+        <div className="grid items-start gap-[18px] xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <Card>
+            <CardHead title="Clinic details" />
+            <div className="grid gap-[16px] px-[20px] pb-[22px]">
+              <p className={muted}>Printed on invoices, prescriptions and reports.</p>
+              <SoftField label="Clinic name" name="clinicName" defaultValue={st.clinicName} required minLength={3} maxLength={80} />
+              <SoftField label="Phone" name="clinicPhone" type="tel" defaultValue={st.clinicPhone} maxLength={30} />
+              <SoftField label="Address" name="clinicAddress" defaultValue={st.clinicAddress} maxLength={160} />
+            </div>
+          </Card>
+          <div className="grid min-w-0 gap-[18px]">
+            <Card delay={60}>
+              <CardHead title="Home photos" />
+              <div className="grid gap-[14px] px-[20px] pb-[22px]">
+                <p className={muted}>How often the patient app asks for new home photos.</p>
+                <DaysPicker value={st.homePhotoIntervalDays} />
+              </div>
+            </Card>
+            <Card delay={120}>
+              <CardHead title="Exports" />
+              <label className="flex cursor-pointer items-center justify-between gap-[18px] px-[20px] pb-[22px]">
                 <span>
-                  <span className="block text-[13.5px] font-medium">Allow exports beyond the patient&rsquo;s own copy</span>
-                  <span className="block text-[12.5px] text-ink-3">Off by default. When on, doctors can export reports for referral, and for teaching where the patient has consented. Every export is logged. There is no sharing to social media.</span>
+                  <b className="block text-[15px] font-semibold">Let doctors export reports</b>
+                  <span className="mt-[3px] block text-[14px] text-[#48605b]">For another doctor, or for teaching when the patient agreed. Every export is written down. Patients can always get their own copy.</span>
                 </span>
+                <input type="checkbox" role="switch" name="exportsEnabled" defaultChecked={st.exportsEnabled} className="soft-switch" />
               </label>
-            </FormSection>
-            <div className="mt-[24px] flex justify-end border-t border-line pt-[20px]"><Button type="submit">Save settings</Button></div>
-          </form>
-        </Panel>
-
-      </div>
-    </>
+            </Card>
+          </div>
+        </div>
+      </SendForm>
+    </SoftPage>
   );
 }

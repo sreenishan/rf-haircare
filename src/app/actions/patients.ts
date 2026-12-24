@@ -37,6 +37,8 @@ export async function enrolPatient(fd: FormData) {
   if (!["male", "female", "patchy"].includes(pattern)) fail(back, "Choose the hair loss pattern.");
   if (!(await db()).users.some((u) => u.id === doctorId && u.role === "doctor" && u.active)) fail(back, "Choose the treating doctor.");
   if (abha && !/^\d{2}-\d{4}-\d{4}-\d{4}$/.test(abha)) fail(back, "ABHA number must look like 91-1234-5678-9012.");
+  // Someone who signed up in the app already has a record: never make a second one.
+  if (appointmentId && (await db()).appointments.some((a) => a.id === appointmentId && a.patientId)) fail("/appointments", "This person already has a patient record. Open their visit and choose Start care.");
   if (fd.get("consentClinical") !== "on") fail(back, "Record the patient's consent for the clinical record before enrolling.");
 
   const id = await tx((s) => {
@@ -56,6 +58,7 @@ export async function enrolPatient(fd: FormData) {
       enrolledAt: now.toISOString(),
       status: "active",
       abhaNumber: abha || undefined,
+      appCodeTries: 0,
       pattern,
     });
     if (referral) {
@@ -108,15 +111,17 @@ export async function saveClinicIntake(fd: FormData) {
   redirect(`/patients/${patientId}/intake`);
 }
 
-/** Issues a one-time activation code shown as a QR at the first visit. */
+/** Issues a one-time code shown as a QR: at the first visit, or when a patient needs to get back in. */
 export async function issueAppCode(fd: FormData) {
   const user = await authorize(CAN.enrol);
   const patientId = Number(str(fd, "patientId"));
   await tx((s) => {
     const p = s.patients.find((x) => x.id === patientId);
     if (!p) return;
-    p.appCode = randomBytes(4).toString("hex").toUpperCase();
-    audit(s, { by: user.name, action: "App activation code issued", patientId, detail: "QR shown at the clinic" });
+    p.appCode = randomBytes(6).toString("hex").toUpperCase();
+    p.appCodeAt = new Date().toISOString();
+    p.appCodeTries = 0;
+    audit(s, { by: user.name, action: p.appActivatedAt ? "New app sign-in code issued" : "App activation code issued", patientId, detail: "QR shown at the clinic" });
   });
   revalidatePath(`/patients/${patientId}`);
   redirect(`/patients/${patientId}?activate=1`);

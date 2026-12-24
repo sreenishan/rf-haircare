@@ -40,6 +40,10 @@ export interface Patient {
   appActivatedAt?: string;
   /** One-time code behind the activation QR shown at the first visit. */
   appCode?: string;
+  /** When the QR code was shown; it works for APP_CODE_MINUTES. */
+  appCodeAt?: string;
+  /** Wrong tries at the mobile digits for this code. */
+  appCodeTries: number;
   /** Hair pattern used to pick the standard photo set. */
   pattern: "male" | "female" | "patchy";
 }
@@ -57,13 +61,18 @@ export interface Appointment {
   doctorId?: number;
   scheduledAt: string;
   durationMin: number;
-  status: "booked" | "arrived" | "enrolled" | "cancelled" | "no_show";
+  /** "requested": asked for in the patient app, not accepted by the clinic yet. */
+  status: "requested" | "booked" | "arrived" | "enrolled" | "cancelled" | "no_show";
   patientId?: number;
   notes: string;
   bookedBy: string;
   bookedAt: string;
   arrivedAt?: string;
   closedNote?: string;
+  /** The accepted time the patient asked to move away from. */
+  movedFrom?: string;
+  /** The patient cancelled this in the app and nobody at the clinic has seen it yet. */
+  cancelAlertAt?: string;
 }
 
 export interface SkinReferral {

@@ -20,7 +20,7 @@ Clinic settings and templates are JSON documents in `app_config`.
 | `users` | Clinic users (doctor, staff, owner) and patient app logins; scrypt password hash, lockout counters, temporary-password flag, optional email (unique, lowercase) and mobile | RF Health auth (`app_user`); map doctor, front desk and admin roles |
 | `auth_sessions` | Signed-in sessions, stored as SHA-256 of the cookie | RF Health `session` |
 | `otp_codes` | Patient SMS sign-in codes, stored as HMAC, with expiry and attempt count | RF Health patient app sign-in |
-| `access_requests` | Doctors and staff who registered on `/register`: unverified, pending, approved or rejected. The password hash is cleared once the request is handled | RF Health user onboarding |
+| `access_requests` | Doctors and staff who registered on `/register`: unverified until the email code is typed, then approved. Older rows may be pending or rejected from when the owner approved each person. The password hash is cleared once the account is made | RF Health user onboarding |
 | `email_codes` | Clinic email codes (sign-in, password reset, registration check), stored as HMAC | RF Health auth |
 | `appointments` | First visits booked before someone is a hair patient: booked, checked in, enrolled (linked to `patients`), cancelled or no-show | RF Health appointments / OPD booking |
 | `patients` | Hair service enrolment: UHID, pattern, treating doctor, status, app activation | New `hair_enrolment` keyed to `patient` |

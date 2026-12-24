@@ -5,7 +5,7 @@ import type { Role } from "./types";
  * server share one definition. A role may open the pages in its menu and the
  * extra prefixes listed under EXTRA.
  */
-export type NavItem = { href: string; label: string; icon: string };
+export type NavItem = { href: string; label: string; icon: string; /** Things waiting there, shown as a number in the menu. */ count?: number };
 
 export const NAV_BY_ROLE: Record<Exclude<Role, "patient">, NavItem[]> = {
   doctor: [
@@ -31,6 +31,7 @@ export const NAV_BY_ROLE: Record<Exclude<Role, "patient">, NavItem[]> = {
     { href: "/reviews", label: "Review Scheduler", icon: "CalendarCheck" },
     { href: "/billing", label: "Packages & Billing", icon: "Receipt" },
     { href: "/compliance", label: "Privacy & Compliance", icon: "ShieldCheck" },
+    { href: "/demo-requests", label: "Demo Requests", icon: "Inbox" },
     { href: "/users", label: "Users", icon: "UserCog" },
     { href: "/settings", label: "Clinic Settings", icon: "Settings" },
   ],
@@ -69,4 +70,5 @@ export const CAN = {
   templates: ["doctor"] as Role[],
   settings: ["owner"] as Role[],
   users: ["owner"] as Role[],
+  demoRequests: ["owner"] as Role[],
 };

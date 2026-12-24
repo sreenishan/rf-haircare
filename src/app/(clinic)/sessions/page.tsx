@@ -1,82 +1,72 @@
 import Link from "next/link";
-import { Syringe } from "lucide-react";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
 import { CAN } from "@/lib/access";
 import { patientById } from "@/lib/hair";
-import { PageHeader, Panel, EmptyState } from "@/components/ui/panel";
 import { StatusBadge } from "@/components/ui/badge";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Card, DateRow, SoftEmpty, SoftPage, SoftTabs } from "@/components/ui/soft";
 import { SessionActions } from "@/components/session-actions";
 import { ErrorBanner } from "@/components/form-bits";
-import { addDays, cn, fmtDate, fmtTime, isoDay } from "@/lib/utils";
+import { addDays, fmtTime, isoDay } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sessions" };
 
 const TABS = [
-  { key: "today", label: "Today" },
-  { key: "week", label: "Next 7 days" },
-  { key: "pending", label: "Past, not logged" },
-  { key: "done", label: "Logged" },
+  { key: "today", label: "Today", empty: "No sessions today" },
+  { key: "week", label: "Next 7 days", empty: "No sessions in the next 7 days" },
+  { key: "pending", label: "Not logged", empty: "Every past session is logged" },
+  { key: "done", label: "Done", empty: "No sessions done yet" },
 ] as const;
 
 export default async function SessionsPage({ searchParams }: { searchParams: Promise<{ tab?: string; error?: string }> }) {
   const user = await requireUser();
   const { tab = "today", error } = await searchParams;
   const s = await db();
-  const now = new Date();
   const today = isoDay();
-  const end = isoDay(addDays(now, 7));
+  const end = isoDay(addDays(new Date(), 7));
   const live = s.treatmentSessions.filter((x) => patientById(s, x.patientId)?.status === "active");
   const day = (x: { scheduledAt: string }) => isoDay(new Date(x.scheduledAt));
+  const byTime = (a: { scheduledAt: string }, b: { scheduledAt: string }) => a.scheduledAt.localeCompare(b.scheduledAt);
   const sets = {
-    today: live.filter((x) => (x.status === "scheduled" || x.status === "done") && day(x) === today),
-    week: live.filter((x) => x.status === "scheduled" && day(x) > today && day(x) <= end),
-    pending: live.filter((x) => (x.status === "scheduled" && day(x) < today) || x.status === "missed"),
+    today: live.filter((x) => (x.status === "scheduled" || x.status === "done") && day(x) === today).sort(byTime),
+    week: live.filter((x) => x.status === "scheduled" && day(x) > today && day(x) <= end).sort(byTime),
+    pending: live.filter((x) => (x.status === "scheduled" && day(x) < today) || x.status === "missed").sort(byTime),
     done: s.treatmentSessions.filter((x) => x.status === "done").sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? "")).slice(0, 40),
   };
-  const key = (TABS.some((t) => t.key === tab) ? tab : "today") as keyof typeof sets;
-  const rows = key === "done" ? sets.done : sets[key].sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+  const current = TABS.find((t) => t.key === tab) ?? TABS[0];
+  const rows = sets[current.key];
   const canAct = CAN.sessions.includes(user.role);
 
   return (
-    <>
-      <PageHeader title="Sessions" subtitle="PRP, GFC, microneedling and laser sessions from every package." />
+    <SoftPage title="Sessions" text="PRP, GFC, microneedling and laser sessions from every package.">
       <ErrorBanner message={error} />
-      <div className="mb-[16px] flex flex-wrap gap-[6px]">
-        {TABS.map((t) => (
-          <Link key={t.key} href={`/sessions?tab=${t.key}`} className={cn("rounded-[8px] border px-[12px] py-[7px] text-[13px]", key === t.key ? "border-transparent bg-surface font-medium text-accent shadow-[var(--shadow-inset-sm)]" : "border-transparent bg-surface text-ink-2 shadow-[var(--shadow-raised-sm)] hover:text-ink")}>
-            {t.label} <span className={cn("ml-[4px] tnum", t.key === "pending" && sets.pending.length ? "text-critical" : "text-ink-3")}>{sets[t.key].length}</span>
-          </Link>
-        ))}
-      </div>
-      <Panel bodyClassName="p-0">
+      <SoftTabs label="Sessions" current={current.key} items={TABS.map((t) => ({ key: t.key, label: t.label, href: `/sessions?tab=${t.key}`, count: sets[t.key].length }))} />
+      <Card delay={60} className={rows.length ? undefined : "pt-[14px]"}>
         {rows.length === 0 ? (
-          <EmptyState icon={<Syringe />} title="No sessions here" message="Sessions are booked when a package is sold on the patient's Sessions tab." />
+          <SoftEmpty title={current.empty}>Sessions are booked when you sell a package on a patient&rsquo;s Sessions tab.</SoftEmpty>
         ) : (
-          <Table>
-            <THead>
-              <tr><TH>When</TH><TH>Patient</TH><TH>Session</TH><TH>Status</TH><TH className="text-right">Action</TH></tr>
-            </THead>
-            <TBody>
-              {rows.map((x) => {
-                const p = patientById(s, x.patientId)!;
-                const k = s.packages.find((pk) => pk.id === x.packageId)!;
-                return (
-                  <TR key={x.id}>
-                    <TD className="whitespace-nowrap">{fmtDate(x.doneAt ?? x.scheduledAt)}<div className="text-[12px] text-ink-3">{fmtTime(x.doneAt ?? x.scheduledAt)}</div></TD>
-                    <TD><Link href={`/patients/${p.id}/sessions`} className="font-medium hover:text-accent">{p.name}</Link></TD>
-                    <TD>{k.sessionType} · {x.number} of {k.totalSessions}{x.notes && key === "done" && <div className="max-w-[320px] whitespace-normal text-[12px] text-ink-3">{x.notes}</div>}</TD>
-                    <TD><StatusBadge status={x.status} /></TD>
-                    <TD className="text-right">{canAct && p.status === "active" ? <SessionActions session={x} back={`/sessions?tab=${key}`} consentLabel={`Signed ${k.sessionType} consent form is on file`} /> : null}</TD>
-                  </TR>
-                );
-              })}
-            </TBody>
-          </Table>
+          <ul>
+            {rows.map((x) => {
+              const p = patientById(s, x.patientId)!;
+              const k = s.packages.find((pk) => pk.id === x.packageId)!;
+              const at = x.doneAt ?? x.scheduledAt;
+              return (
+                <DateRow
+                  key={x.id}
+                  date={isoDay(new Date(at))}
+                  time={fmtTime(at)}
+                  title={<Link href={`/patients/${p.id}/sessions`} className="hover:text-accent">{p.name}</Link>}
+                  badges={x.status !== "scheduled" && <StatusBadge status={x.status} />}
+                  detail={<>{k.sessionType}, session {x.number} of {k.totalSessions}{x.notes && current.key === "done" && <span className="block text-[#0d2421]">{x.notes}</span>}</>}
+                >
+                  {canAct && p.status === "active" && <SessionActions session={x} back={`/sessions?tab=${current.key}`} consentLabel={`Signed ${k.sessionType} consent form is on file`} />}
+                </DateRow>
+              );
+            })}
+          </ul>
         )}
-      </Panel>
-    </>
+      </Card>
+    </SoftPage>
   );
 }

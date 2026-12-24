@@ -1,20 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { audit, tx } from "@/lib/store";
 import { authorize } from "@/lib/auth";
 import { CAN } from "@/lib/access";
 import { flash } from "@/lib/flash";
-import { failPath } from "@/lib/writes";
 import { str } from "@/lib/utils";
+import type { FormResult } from "@/components/ui/side-panel";
 
-export async function saveSettings(fd: FormData) {
+export async function saveSettings(_prev: FormResult, fd: FormData): Promise<FormResult> {
   const user = await authorize(CAN.settings);
   const name = str(fd, "clinicName");
   const interval = Number(str(fd, "homePhotoIntervalDays"));
-  if (name.length < 3) redirect(failPath("/settings", "Enter the clinic name."));
-  if (!Number.isInteger(interval) || interval < 7 || interval > 90) redirect(failPath("/settings", "Home photo interval must be 7 to 90 days."));
+  if (name.length < 3) return { error: "Enter the clinic name." };
+  if (!Number.isInteger(interval) || interval < 7 || interval > 90) return { error: "Choose 7 to 90 days between home photos." };
   await tx((s) => {
     const was = s.settings.exportsEnabled;
     s.settings = {
@@ -28,6 +27,6 @@ export async function saveSettings(fd: FormData) {
   });
   revalidatePath("/", "layout");
   await flash("Settings saved.");
-  redirect("/settings");
+  return { done: Date.now() };
 }
 

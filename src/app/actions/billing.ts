@@ -9,6 +9,7 @@ import { flash } from "@/lib/flash";
 import { packagePaid } from "@/lib/hair";
 import { failPath } from "@/lib/writes";
 import { inr, str } from "@/lib/utils";
+import type { FormResult } from "@/components/ui/side-panel";
 
 function fail(path: string, message: string): never {
   redirect(failPath(path, message));
@@ -63,26 +64,26 @@ export async function createPackage(fd: FormData) {
   redirect(back);
 }
 
-export async function recordPayment(fd: FormData) {
+export async function recordPayment(_prev: FormResult, fd: FormData): Promise<FormResult> {
   const user = await authorize(CAN.billing);
   const packageId = Number(str(fd, "packageId"));
-  const back = str(fd, "back") || "/billing";
   const amount = Number(str(fd, "amount"));
   const mode = str(fd, "mode") as "Cash" | "UPI" | "Card";
   const pkg = (await db()).packages.find((p) => p.id === packageId);
-  if (!pkg) fail(back, "Package not found.");
+  if (!pkg) return { error: "This package was not found." };
   const due = pkg.price - packagePaid(pkg);
-  if (!Number.isInteger(amount) || amount <= 0) fail(back, "Enter the amount in whole rupees.");
-  if (amount > due) fail(back, `Only ${inr(due)} is outstanding on this package.`);
-  if (!["Cash", "UPI", "Card"].includes(mode)) fail(back, "Choose the payment mode.");
+  if (!Number.isInteger(amount) || amount <= 0) return { error: "Enter the amount in whole rupees." };
+  if (amount > due) return { error: due > 0 ? `Only ${inr(due)} is still due on this package.` : "This package is already paid in full." };
+  if (!["Cash", "UPI", "Card"].includes(mode)) return { error: "Choose how it was paid." };
   await tx((s) => {
     const p = s.packages.find((x) => x.id === packageId)!;
     p.payments.push({ id: nextId(s, "payments"), amount, mode, paidAt: new Date().toISOString(), receivedBy: user.name });
     audit(s, { by: user.name, action: "Payment received", patientId: p.patientId, detail: `${inr(amount)} by ${mode} on ${p.invoiceNo}` });
   });
-  revalidatePath(back);
+  revalidatePath("/billing");
+  revalidatePath(`/patients/${pkg.patientId}/sessions`);
   await flash(`${inr(amount)} received by ${mode}.`);
-  redirect(back);
+  return { done: Date.now() };
 }
 
 /** Logs a session as done: consent must be signed and a note written. */
@@ -143,21 +144,25 @@ export async function updateSession(fd: FormData) {
   redirect(back);
 }
 
-export async function updateOrder(fd: FormData) {
+/** Moves a product order on: ready to collect, then collected and paid. A finished order stays as it is. */
+export async function updateOrder(_prev: FormResult, fd: FormData): Promise<FormResult> {
   const user = await authorize(CAN.billing);
   const id = Number(str(fd, "orderId"));
   const status = str(fd, "status");
   const mode = str(fd, "mode");
-  if (!["ready", "collected", "cancelled"].includes(status)) fail("/billing", "Unknown order status.");
-  if (status === "collected" && !["Cash", "UPI", "Card"].includes(mode)) fail("/billing", "Choose how the order was paid.");
-  await tx((s) => {
+  if (status !== "ready" && status !== "collected" && status !== "cancelled") return { error: "Unknown order status." };
+  if (status === "collected" && !["Cash", "UPI", "Card"].includes(mode)) return { error: "Choose how the order was paid." };
+  const error = await tx((s) => {
     const o = s.orders.find((x) => x.id === id);
-    if (!o) return;
-    o.status = status as "ready" | "collected" | "cancelled";
+    if (!o) return "This order was not found.";
+    if (o.status !== (status === "collected" ? "ready" : "placed")) return "Someone already changed this order. Reload the page to see it.";
+    o.status = status;
     if (status === "collected") o.paidMode = mode as "Cash" | "UPI" | "Card";
     audit(s, { by: user.name, action: `Order ${status}`, patientId: o.patientId, detail: `Order ${o.id}` });
+    return null;
   });
+  if (error) return { error };
   revalidatePath("/billing");
   await flash(status === "ready" ? "Order marked ready. The patient sees it in the app." : status === "collected" ? "Order collected and paid." : "Order cancelled.");
-  redirect("/billing");
+  return { done: Date.now() };
 }

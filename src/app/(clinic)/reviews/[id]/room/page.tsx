@@ -5,14 +5,16 @@ import { requireUser } from "@/lib/auth";
 import { activePlan, adherence, baselineStatus } from "@/lib/hair";
 import { SCALE_LABEL, VIEW_LABEL } from "@/lib/constants";
 import { closeReview } from "@/app/actions/reviews";
-import { PageHeader, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
+import { SoftPage, softQuiet } from "@/components/ui/soft";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
 import { PhotoFrame } from "@/components/photo-frame";
 import { VideoPreview } from "@/components/video-preview";
 import { ErrorBanner, Notice } from "@/components/form-bits";
-import { fmtDate } from "@/lib/utils";
+import { hmLabel } from "@/lib/slots";
+import { cn, fmtDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Online review" };
@@ -37,13 +39,12 @@ export default async function ReviewRoom({ params, searchParams }: { params: Pro
   const back = `/reviews/${id}/room`;
 
   return (
-    <>
-      <PageHeader
-        title={`Online review: ${p.name}`}
-        breadcrumb={<Link href="/reviews?tab=online" className="hover:text-accent">Review scheduler</Link>}
-        subtitle={`${r.label} · ${fmtDate(r.dueDate)}${r.slot ? `, ${r.slot}` : ""} · ${p.uhid}`}
-        actions={<Link href={`/patients/${p.id}`} className={buttonVariants({ variant: "secondary" })}>Open record</Link>}
-      />
+    <SoftPage
+      title={`Online review: ${p.name}`}
+      back={{ href: "/reviews?tab=online", label: "Online reviews" }}
+      text={`${r.label}, ${fmtDate(r.dueDate)}${r.slot ? `, ${hmLabel(r.slot)}` : ""}. ${p.uhid}`}
+      actions={<Link href={`/patients/${p.id}`} className={cn(softQuiet, "bg-[#fff]")}>Open record</Link>}
+    >
       <ErrorBanner message={error} />
       <div className="grid grid-cols-12 gap-[20px]">
         <div className="col-span-12 space-y-[20px] xl:col-span-7">
@@ -95,6 +96,6 @@ export default async function ReviewRoom({ params, searchParams }: { params: Pro
           )}
         </div>
       </div>
-    </>
+    </SoftPage>
   );
 }

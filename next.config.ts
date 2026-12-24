@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // Only small brand marks use next/image; serve them as they are.
   images: { unoptimized: true },
+  // The round "N" badge of the development server covers the patient app's Home tab.
+  devIndicators: false,
   experimental: {
     // Guided photos are uploaded as compressed JPEG data from the browser.
     serverActions: { bodySizeLimit: "8mb" },

@@ -93,7 +93,7 @@ export function CompareViewer({
         </div>
         <label className="flex h-[36px] items-center gap-[8px] text-[13px] text-ink-2">
           <input type="checkbox" checked={aligned} onChange={(e) => setAligned(e.target.checked)} className="h-[15px] w-[15px] accent-[#0f766e]" />
-          Aligned to baseline
+          Match the first photo
         </label>
       </div>
 
@@ -173,7 +173,7 @@ export function CompareViewer({
               <input type="hidden" name="view" value={a.view} />
               <input type="hidden" name="before" value={a.id} />
               <input type="hidden" name="after" value={b.id} />
-              <Label htmlFor="rel-note" required>Release this pair to the patient app, with a note</Label>
+              <Label htmlFor="rel-note" required>Share these two photos in the patient app, with a note</Label>
               <textarea
                 id="rel-note"
                 name="note"
@@ -185,9 +185,9 @@ export function CompareViewer({
               />
               <div className="flex flex-wrap items-center gap-[10px]">
                 <button type="submit" disabled={a.id === b.id} className="h-[36px] rounded-[8px] bg-accent px-[14px] text-[13px] font-medium text-white hover:bg-accent-hover disabled:opacity-50">
-                  Release to patient
+                  Share with the patient
                 </button>
-                <span className="text-[12px] text-ink-3">The patient sees only what you release, with your note.</span>
+                <span className="text-[12px] text-ink-3">The patient sees only what you share, with your note.</span>
               </div>
             </form>
           ) : <div />}

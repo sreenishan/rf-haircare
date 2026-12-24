@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, CheckCircle2, ImageUp, RefreshCw, TriangleAlert, XCircle } from "lucide-react";
 import type { PhotoAlignment, PhotoQuality, PhotoView } from "@/lib/types";
-import { VIEW_GUIDE, VIEW_LABEL } from "@/lib/constants";
+import { HOME_VIEW, VIEW_GUIDE, VIEW_LABEL } from "@/lib/constants";
 import { QUALITY_LIMITS, alignToBaseline, checkQuality, loadImage, toJpeg } from "@/lib/photo-analysis";
 import { ViewOutline } from "@/components/view-outline";
 import { Button } from "@/components/ui/button";
@@ -142,9 +142,12 @@ export function GuidedCapture({
   }
 
   const idx = views.indexOf(view);
+  // Patients get plain words; the clinic keeps the clinical names and the figures.
+  const label = (v: PhotoView) => (compact && HOME_VIEW[v]?.label) || VIEW_LABEL[v];
+  const guide = (compact && HOME_VIEW[view]?.guide) || VIEW_GUIDE[view];
 
   return (
-    <div className={cn("grid gap-[20px]", !compact && "lg:grid-cols-[minmax(0,1fr)_320px]")}>
+    <div className={cn("grid gap-[20px] lg:grid-cols-[minmax(0,1fr)_320px]", compact && "max-w-[1100px]")}>
       <div>
         <div className="relative aspect-[4/3] overflow-hidden rounded-[12px] bg-[#0f1d2b]">
           {result ? (
@@ -155,7 +158,7 @@ export function GuidedCapture({
               <video ref={videoRef} playsInline muted className={cn("h-full w-full object-cover", camera !== "live" && "hidden")} />
               {camera !== "live" && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-[12px] px-[16px] text-center text-white/85">
-                  <p className="max-w-[360px] text-[13.5px] leading-[20px]">{VIEW_GUIDE[view]}</p>
+                  <p className="max-w-[360px] text-[13.5px] leading-[20px]">{compact ? "Line your head up with the outline." : guide}</p>
                   <div className="flex flex-wrap justify-center gap-[8px]">
                     {view !== "trichoscopy" && (
                       <Button type="button" onClick={startCamera} disabled={camera === "starting"}>
@@ -170,9 +173,9 @@ export function GuidedCapture({
               )}
             </>
           )}
-          {!result && view !== "trichoscopy" && <ViewOutline view={view} className="pointer-events-none absolute inset-0 h-full w-full" />}
+          {!result && view !== "trichoscopy" && <ViewOutline view={view} className={cn("pointer-events-none absolute inset-0 h-full w-full", camera !== "live" && "opacity-25")} />}
           {busy && (
-            <div className="absolute inset-0 flex items-center justify-center bg-[#0f1d2b]/60 text-[13.5px] text-white">Checking quality and alignment…</div>
+            <div className="absolute inset-0 flex items-center justify-center bg-[#0f1d2b]/60 text-[13.5px] text-white">Checking the photo…</div>
           )}
         </div>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFile} />
@@ -192,14 +195,14 @@ export function GuidedCapture({
           <div className="mt-[14px] rounded-[12px] border border-line bg-white p-[16px]">
             <div className="flex items-center gap-[8px]">
               {result.quality.passed ? <CheckCircle2 size={18} className="text-ok" /> : <XCircle size={18} className="text-critical" />}
-              <p className="text-[14px] font-semibold text-ink">{result.quality.passed ? "Quality check passed" : "Retake needed: this photo can't be used"}</p>
+              <p className="text-[14px] font-semibold text-ink">{result.quality.passed ? compact ? "The photo is clear" : "Quality check passed" : compact ? "Please take it again" : "Retake needed: this photo can't be used"}</p>
             </div>
-            <dl className="mt-[10px] grid grid-cols-2 gap-[8px] text-[12.5px] sm:grid-cols-4">
+            {!compact && <dl className="mt-[10px] grid grid-cols-2 gap-[8px] text-[12.5px] sm:grid-cols-4">
               <Metric label="Light" value={`${result.quality.brightness}`} ok={result.quality.brightness >= QUALITY_LIMITS.minBrightness && result.quality.brightness <= QUALITY_LIMITS.maxBrightness} />
               <Metric label="Sharpness" value={`${result.quality.sharpness}`} ok={result.quality.sharpness >= QUALITY_LIMITS.minSharpness} />
               <Metric label="Resolution" value={`${result.quality.width}×${result.quality.height}`} ok={Math.min(result.quality.width, result.quality.height) >= QUALITY_LIMITS.minSide} />
               <Metric label="Match to baseline" value={result.alignment ? `${Math.round(result.alignment.score * 100)}%` : "No baseline"} ok={!result.framingWarning} />
-            </dl>
+            </dl>}
             {result.quality.issues.length > 0 && (
               <ul className="mt-[10px] list-disc space-y-[2px] pl-[18px] text-[13px] text-critical">
                 {result.quality.issues.map((i) => <li key={i}>{i}</li>)}
@@ -207,10 +210,10 @@ export function GuidedCapture({
             )}
             {result.quality.passed && result.framingWarning && (
               <p className="mt-[10px] flex items-start gap-[6px] text-[13px] text-warn">
-                <TriangleAlert size={15} className="mt-[2px] shrink-0" /> The angle or framing differs from the baseline. A retake following the outline gives a fairer comparison.
+                <TriangleAlert size={15} className="mt-[2px] shrink-0" /> {compact ? "This one looks different from your first photo. Try again with the outline if you can." : "The angle or framing differs from the baseline. A retake following the outline gives a fairer comparison."}
               </p>
             )}
-            {result.alignment && result.quality.passed && (
+            {!compact && result.alignment && result.quality.passed && (
               <p className="mt-[8px] text-[12px] text-ink-3">
                 Alignment to baseline: shift {result.alignment.dx}%, {result.alignment.dy}% · tilt {result.alignment.rotation}° · zoom ×{result.alignment.scale}
               </p>
@@ -225,7 +228,7 @@ export function GuidedCapture({
                 <RefreshCw size={15} /> Retake
               </Button>
               <Button type="submit" disabled={!result.quality.passed || saving}>
-                {saving ? "Saving…" : "Save photo"}
+                {compact ? (saving ? "Sending…" : "Send to my doctor") : saving ? "Saving…" : "Save photo"}
               </Button>
             </form>
           </div>
@@ -233,7 +236,7 @@ export function GuidedCapture({
       </div>
 
       <aside>
-        <p className="microlabel mb-[8px]">Standard views {idx >= 0 ? `· ${idx + 1} of ${views.length}` : ""}</p>
+        <p className="microlabel mb-[8px]">{compact ? `Photo ${idx + 1} of ${views.length}` : <>Standard views {idx >= 0 ? `· ${idx + 1} of ${views.length}` : ""}</>}</p>
         <ol className="space-y-[6px]">
           {views.map((v) => {
             const isDone = done.includes(v);
@@ -244,17 +247,17 @@ export function GuidedCapture({
                   aria-current={v === view ? "step" : undefined}
                   className={cn(
                     "flex items-center justify-between rounded-[8px] border px-[12px] py-[9px] text-[13px]",
-                    v === view ? "border-transparent bg-surface font-medium text-accent shadow-[var(--shadow-inset-sm)]" : "border-transparent bg-surface text-ink-2 shadow-[var(--shadow-raised-sm)] hover:text-ink"
+                    v === view ? "border-accent bg-accent-soft font-semibold text-accent" : "border-transparent bg-surface text-ink-2 shadow-[var(--shadow-raised-sm)] hover:text-ink"
                   )}
                 >
-                  {VIEW_LABEL[v]}
+                  {label(v)}
                   {isDone && <CheckCircle2 size={15} className="text-ok" aria-label="Taken" />}
                 </a>
               </li>
             );
           })}
         </ol>
-        <p className="mt-[12px] text-[12px] leading-[18px] text-ink-3">{VIEW_GUIDE[view]}</p>
+        {!compact && <p className="mt-[12px] text-[12px] leading-[18px] text-ink-3">{guide}</p>}
       </aside>
     </div>
   );

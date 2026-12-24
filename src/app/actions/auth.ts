@@ -67,7 +67,7 @@ export async function signIn(fd: FormData) {
     [login]
   );
   if (u?.locked_until && u.locked_until > new Date()) fail(back, lockedMessage(u.locked_until));
-  // Someone who registered but is not approved yet gets told so, but only
+  // Someone who did not finish signing up gets told so, but only
   // after giving the right password.
   const [request] = u
     ? []
@@ -78,7 +78,7 @@ export async function signIn(fd: FormData) {
   const ok = await verifyPassword(password, u ? u.password_hash : request?.password_hash);
   if (!u && request && ok) {
     fail(back, request.status === "pending"
-      ? "Your account is still being set up. Try again in a minute."
+      ? "Your account isn't finished. Sign up again with the clinic code from the clinic owner."
       : "Confirm your email to finish creating your account. Sign up again to get a new code.");
   }
   if (!u || !ok || !u.active) {
@@ -204,6 +204,50 @@ export async function changePassword(fd: FormData) {
   await tx((s) => audit(s, { by: user.name, action: "Password changed", detail: "Other sessions signed out" }));
   await flash("Password changed. You've been signed out on other devices.");
   redirect(first ? landingFor(user.role) : "/account");
+}
+
+const USERNAME_CHANGE_LIMIT = 2;
+
+/** Validates a username: 3-30 chars, letters/digits/dots/underscores/hyphens. */
+function usernameProblem(value: string): string | null {
+  if (!value) return "Enter a username.";
+  if (value.length < 3) return "Username must be at least 3 characters.";
+  if (value.length > 30) return "Username must be 30 characters or fewer.";
+  if (!/^[a-z0-9._-]+$/.test(value)) return "Username may only contain letters, numbers, dots, underscores and hyphens.";
+  return null;
+}
+
+export async function updateName(fd: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "patient") redirect("/login");
+  const name = str(fd, "name").trim().slice(0, 80);
+  if (!name) fail("/account", "Enter your name.");
+  await q("UPDATE users SET name = $1 WHERE id = $2", [name, user.id]);
+  await tx((s) => audit(s, { by: name, action: "Name updated", detail: `Was: ${user.name}` }));
+  await flash("Name updated.");
+  redirect("/account");
+}
+
+export async function updateUsername(fd: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role === "patient") redirect("/login");
+  const back = "/account";
+  const newUsername = str(fd, "username").toLowerCase().trim();
+  const problem = usernameProblem(newUsername);
+  if (problem) fail(back, problem);
+  if (newUsername === user.username) { await flash("No change — that is already your username."); redirect(back); }
+  const [row] = await q<{ username_changes: number }>("SELECT username_changes FROM users WHERE id = $1", [user.id]);
+  const changes = row?.username_changes ?? 0;
+  if (changes >= USERNAME_CHANGE_LIMIT) fail(back, `Username can only be changed ${USERNAME_CHANGE_LIMIT} times.`);
+  const [conflict] = await q("SELECT 1 FROM users WHERE username = $1 AND id <> $2", [newUsername, user.id]);
+  if (conflict) fail(back, "That username is already taken. Try a different one.");
+  await q(
+    "UPDATE users SET username = $1, username_changes = username_changes + 1 WHERE id = $2",
+    [newUsername, user.id]
+  );
+  await tx((s) => audit(s, { by: newUsername, action: "Username updated", detail: `Was: ${user.username} · Changes used: ${changes + 1}/${USERNAME_CHANGE_LIMIT}` }));
+  await flash(`Username changed to ${newUsername}. ${USERNAME_CHANGE_LIMIT - changes - 1} change${USERNAME_CHANGE_LIMIT - changes - 1 === 1 ? "" : "s"} remaining.`);
+  redirect(back);
 }
 
 /* ---------- Patients: mobile number and SMS code ---------- */

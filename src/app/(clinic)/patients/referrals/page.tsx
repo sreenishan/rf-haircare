@@ -24,7 +24,7 @@ export default async function ReferralsPage() {
   return (
     <>
       <PageHeader
-        title="Skin module referrals"
+        title="Skin referrals"
         breadcrumb={<Link href="/patients" className="hover:text-accent">Hair patients</Link>}
         subtitle="Skin patients who answered yes to “Hair or scalp concerns?” in the Skin intake."
       />

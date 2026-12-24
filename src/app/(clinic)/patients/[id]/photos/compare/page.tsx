@@ -29,7 +29,7 @@ export default async function ComparePage({ params, searchParams }: { params: Pr
   return (
     <Panel
       title="Compare photos"
-      actions={<Link href={`/patients/${id}/photos`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Back to timeline</Link>}
+      actions={<Link href={`/patients/${id}/photos`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Back to all photos</Link>}
     >
       <ErrorBanner message={sp.error} />
       {!view || !a || !b ? (
