@@ -42,7 +42,7 @@ export default async function AppPrivacy({ searchParams }: { searchParams: Promi
                 {c ? (
                   <Button type="submit" variant="secondary" size="sm">{purpose === "clinical_record" ? "Withdraw (stops new photos)" : "Withdraw"}</Button>
                 ) : purpose === "clinical_record" ? (
-                  <p className="text-[12.5px] text-ink-3">Given with a signed form at the clinic.</p>
+                  <p className="text-[12.5px] text-ink-3">Given at the clinic, or with your first question or video booking here.</p>
                 ) : (
                   <Button type="submit" size="sm">Allow</Button>
                 )}
@@ -71,7 +71,7 @@ export default async function AppPrivacy({ searchParams }: { searchParams: Promi
               Ask the clinic to erase your app data and photos. Some treatment records must by law be kept for a period; the clinic will tell you what it keeps and why.
             </p>
             <Textarea name="reason" maxLength={500} placeholder="Reason (optional)" aria-label="Reason" />
-            <label className="flex items-start gap-[8px] text-[13px]"><input type="checkbox" name="understand" required className="mt-[3px] size-[18px] shrink-0 accent-[#0f766e]" /> I understand erased photos can&rsquo;t be recovered and my doctor won&rsquo;t be able to compare progress.</label>
+            <label className="flex items-start gap-[8px] text-[13px]"><input type="checkbox" name="understand" required className="mt-[3px] size-[18px] shrink-0 accent-[#164734]" /> I understand erased photos can&rsquo;t be recovered and my doctor won&rsquo;t be able to compare progress.</label>
             <Button type="submit" variant="danger" className="w-full">Ask the clinic to delete my data</Button>
           </form>
         )}

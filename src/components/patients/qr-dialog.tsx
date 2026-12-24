@@ -16,7 +16,7 @@ export function QrDialog({ back, name, children }: { back: string; name: string;
       ref={ref}
       aria-label={`App code for ${name}`}
       onClose={() => router.replace(back, { scroll: false })}
-      className="m-auto w-[min(420px,calc(100vw-28px))] rounded-[20px] bg-[#fff] p-[24px] text-center text-[#0d2421] shadow-2xl backdrop:bg-[#04100e]/60"
+      className="m-auto w-[min(420px,calc(100vw-28px))] rounded-[20px] bg-[#fff] p-[24px] text-center text-[#0c291d] shadow-2xl backdrop:bg-[#061811]/55"
     >
       <h2 className="text-[22px] font-bold tracking-[-0.03em]">Scan to open the app</h2>
       {children}

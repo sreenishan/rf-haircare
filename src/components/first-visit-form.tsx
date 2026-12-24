@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { saveFirstVisit } from "@/app/actions/visits";
+import { Building2, Video } from "lucide-react";
 import { Card } from "@/components/app-ui";
 import { buttonVariants } from "@/components/ui/button";
 import { PARTS, clockLabel, freeTimes, toTime, type Busy, type Clock } from "@/lib/slots";
@@ -15,14 +16,20 @@ type Props = {
   daysAhead: number;
   minutes: number;
   current?: { doctorId?: number; date: string };
+  /** Whether they may still choose between the clinic and video. */
+  chooseMode: boolean;
+  online: boolean;
+  /** A video call is written in the record, so the first one needs this consent. */
+  needsConsent: boolean;
 };
 
 const title = "mb-[10px] text-[15px] font-semibold";
 const choice = (on: boolean) => cn("min-h-[44px] rounded-[12px] px-[12px] text-[14px] font-medium", on ? "bg-accent text-white" : "bg-surface text-ink shadow-[var(--shadow-raised-sm)] hover:text-accent");
 
 /** The patient picks a doctor, a day and a free time. The server checks the time again. */
-export function FirstVisitForm({ doctors, busy, now, daysAhead, minutes, current }: Props) {
+export function FirstVisitForm({ doctors, busy, now, daysAhead, minutes, current, chooseMode, online: startOnline, needsConsent }: Props) {
   const [state, send, pending] = useActionState(saveFirstVisit, {});
+  const [online, setOnline] = useState(startOnline);
   const [doctorId, setDoctor] = useState(current?.doctorId ?? (doctors.length === 1 ? doctors[0].id : undefined));
   const [date, setDate] = useState(current?.date ?? now.today);
   const [start, setStart] = useState<number | null>(null);
@@ -48,6 +55,21 @@ export function FirstVisitForm({ doctors, busy, now, daysAhead, minutes, current
       }}
       className="space-y-[12px]"
     >
+      <input type="hidden" name="mode" value={online ? "online" : "in_clinic"} />
+      {chooseMode && (
+        <Card>
+          <h2 className={title}>Where?</h2>
+          <div className="grid grid-cols-2 gap-[8px]">
+            {[{ on: false, name: "At the clinic", text: "The doctor looks at your scalp closely", icon: Building2 }, { on: true, name: "Video call", text: "From home, on your phone or computer", icon: Video }].map(({ on, name, text, icon: Icon }) => (
+              <button key={name} type="button" aria-pressed={online === on} onClick={() => setOnline(on)} className={cn(choice(online === on), "flex flex-col items-start gap-[2px] py-[13px] text-left")}>
+                <Icon size={24} strokeWidth={1.9} className="mb-[5px]" aria-hidden />
+                <span className="text-[15.5px] font-semibold">{name}</span>
+                <span className={cn("text-[14px] font-normal leading-[1.4]", online === on ? "text-white/85" : "text-ink-2")}>{text}</span>
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
       {doctors.length > 1 && (
         <Card>
           <h2 className={title}>Doctor</h2>
@@ -95,12 +117,18 @@ export function FirstVisitForm({ doctors, busy, now, daysAhead, minutes, current
           </label>
         </Card>
       )}
+      {online && needsConsent && (
+        <label className="flex cursor-pointer items-start gap-[11px] rounded-[18px] border border-[#eddfbc] bg-[#fff] p-[16px] text-[15px] leading-[1.5]">
+          <input type="checkbox" name="consent" required className="mt-[3px] size-[19px] shrink-0 accent-[#164734]" />
+          <span>I agree to talk to the doctor on video. My clinic may keep the doctor&rsquo;s notes and my photos in my record. The call itself is not recorded.</span>
+        </label>
+      )}
       <input type="hidden" name="doctorId" value={doctorId ?? ""} />
       <input type="hidden" name="date" value={date} />
       <input type="hidden" name="time" value={chosen === null ? "" : toTime(chosen)} />
       {state.error && <p role="alert" className="text-[14px] font-medium text-critical">{state.error}</p>}
       <button type="submit" disabled={pending || chosen === null} className={buttonVariants({ className: "h-[50px] w-full text-[15.5px]" })}>
-        {pending ? "Saving…" : chosen === null ? "Choose a time" : `Ask for ${nameOf(date, true)}, ${clockLabel(chosen)}`}
+        {pending ? "Saving…" : chosen === null ? "Choose a time" : `Ask for ${online ? "a video call " : ""}${nameOf(date, true)}, ${clockLabel(chosen)}`}
       </button>
     </form>
   );

@@ -58,7 +58,7 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
                   time={fmtTime(at)}
                   title={<Link href={`/patients/${p.id}/sessions`} className="hover:text-accent">{p.name}</Link>}
                   badges={x.status !== "scheduled" && <StatusBadge status={x.status} />}
-                  detail={<>{k.sessionType}, session {x.number} of {k.totalSessions}{x.notes && current.key === "done" && <span className="block text-[#0d2421]">{x.notes}</span>}</>}
+                  detail={<>{k.sessionType}, session {x.number} of {k.totalSessions}{x.notes && current.key === "done" && <span className="block text-[#0c291d]">{x.notes}</span>}</>}
                 >
                   {canAct && p.status === "active" && <SessionActions session={x} back={`/sessions?tab=${current.key}`} consentLabel={`Signed ${k.sessionType} consent form is on file`} />}
                 </DateRow>

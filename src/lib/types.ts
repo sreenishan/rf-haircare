@@ -49,7 +49,7 @@ export interface Patient {
 }
 
 /** Skin-module patients who answered "yes" to "Hair or scalp concerns?". */
-/** A first visit booked before the person is a hair patient. */
+/** A first visit booked before the person is a hair patient, or a video call a patient asked for. */
 export interface Appointment {
   id: number;
   name: string;
@@ -73,6 +73,10 @@ export interface Appointment {
   movedFrom?: string;
   /** The patient cancelled this in the app and nobody at the clinic has seen it yet. */
   cancelAlertAt?: string;
+  /** "online" is a video call. */
+  mode: "in_clinic" | "online";
+  /** "video": asked for by someone who is already a patient. Always online. */
+  purpose: "first" | "video";
 }
 
 export interface SkinReferral {
@@ -269,6 +273,54 @@ export interface Review {
   rebookedAs?: number;
 }
 
+/** A call to a patient between visits, or a doctor's answer about one. */
+export type FollowUpResult = "promised" | "visit" | "no_answer" | "ask_doctor" | "no_change" | "book_visit" | "doctor_called";
+export type FollowUpCause = "forgot" | "travel" | "side_effect" | "no_change_seen" | "cost" | "other";
+
+export interface FollowUp {
+  id: number;
+  patientId: number;
+  at: string;
+  byId?: number;
+  by: string;
+  result: FollowUpResult;
+  /** Why the patient went quiet, in their own words. */
+  cause?: FollowUpCause;
+  note: string;
+  /** The patient stays off the list until then, unless something new happens. */
+  nextAt?: string;
+}
+
+export type QuestionTopic = "hair_fall" | "scalp" | "medicine" | "progress" | "other";
+
+/** What a patient asks between visits, with photos, and the doctor's answer. */
+export interface PatientQuestion {
+  id: number;
+  patientId: number;
+  topic: QuestionTopic;
+  body: string;
+  /** Stored file names. Never sent to the browser: photos open by their place in this list. */
+  photos: string[];
+  askedAt: string;
+  answer?: string;
+  /** What the doctor asks the patient to do next. */
+  nextStep?: "video" | "visit";
+  answeredBy?: string;
+  answeredById?: number;
+  answeredAt?: string;
+  /** When the patient opened the answer. */
+  seenAt?: string;
+}
+
+/** The patient's weekly answer in the app. */
+export interface HairCheck {
+  id: number;
+  patientId: number;
+  at: string;
+  feeling: "better" | "same" | "worse";
+  note: string;
+}
+
 export interface ProgressRelease {
   id: number;
   patientId: number;
@@ -379,6 +431,9 @@ export interface Store {
   treatmentSessions: TreatmentSession[];
   reviews: Review[];
   releases: ProgressRelease[];
+  followUps: FollowUp[];
+  hairChecks: HairCheck[];
+  questions: PatientQuestion[];
   consents: Consent[];
   exportLog: ExportLog[];
   erasureRequests: ErasureRequest[];

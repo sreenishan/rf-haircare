@@ -92,7 +92,7 @@ export function CompareViewer({
           ))}
         </div>
         <label className="flex h-[36px] items-center gap-[8px] text-[13px] text-ink-2">
-          <input type="checkbox" checked={aligned} onChange={(e) => setAligned(e.target.checked)} className="h-[15px] w-[15px] accent-[#0f766e]" />
+          <input type="checkbox" checked={aligned} onChange={(e) => setAligned(e.target.checked)} className="h-[15px] w-[15px] accent-[#164734]" />
           Match the first photo
         </label>
       </div>
@@ -130,7 +130,7 @@ export function CompareViewer({
             value={split}
             onChange={(e) => setSplit(Number(e.target.value))}
             aria-label="Slide between before and after"
-            className="mx-auto mt-[10px] block w-full max-w-[820px] accent-[#0f766e]"
+            className="mx-auto mt-[10px] block w-full max-w-[820px] accent-[#164734]"
           />
         </div>
       )}
@@ -159,7 +159,7 @@ export function CompareViewer({
               value={frame}
               onChange={(e) => { setPlaying(false); setFrame(Number(e.target.value)); }}
               aria-label="Photo in sequence"
-              className="w-full accent-[#0f766e]"
+              className="w-full accent-[#164734]"
             />
           </div>
         </div>

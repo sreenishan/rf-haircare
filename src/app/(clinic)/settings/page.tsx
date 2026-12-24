@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Clinic settings" };
 
-const muted = "text-[15px] text-[#48605b]";
+const muted = "text-[15px] text-[#2f5242]";
 
 export default async function SettingsPage() {
   const st = (await db()).settings;
@@ -38,7 +38,7 @@ export default async function SettingsPage() {
               <label className="flex cursor-pointer items-center justify-between gap-[18px] px-[20px] pb-[22px]">
                 <span>
                   <b className="block text-[15px] font-semibold">Let doctors export reports</b>
-                  <span className="mt-[3px] block text-[14px] text-[#48605b]">For another doctor, or for teaching when the patient agreed. Every export is written down. Patients can always get their own copy.</span>
+                  <span className="mt-[3px] block text-[14px] text-[#2f5242]">For another doctor, or for teaching when the patient agreed. Every export is written down. Patients can always get their own copy.</span>
                 </span>
                 <input type="checkbox" role="switch" name="exportsEnabled" defaultChecked={st.exportsEnabled} className="soft-switch" />
               </label>

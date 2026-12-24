@@ -149,7 +149,7 @@ export function GuidedCapture({
   return (
     <div className={cn("grid gap-[20px] lg:grid-cols-[minmax(0,1fr)_320px]", compact && "max-w-[1100px]")}>
       <div>
-        <div className="relative aspect-[4/3] overflow-hidden rounded-[12px] bg-[#0f1d2b]">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-[12px] bg-[#11392a]">
           {result ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={result.dataUrl} alt="Captured photo" className="h-full w-full object-cover" />
@@ -175,7 +175,7 @@ export function GuidedCapture({
           )}
           {!result && view !== "trichoscopy" && <ViewOutline view={view} className={cn("pointer-events-none absolute inset-0 h-full w-full", camera !== "live" && "opacity-25")} />}
           {busy && (
-            <div className="absolute inset-0 flex items-center justify-center bg-[#0f1d2b]/60 text-[13.5px] text-white">Checking the photo…</div>
+            <div className="absolute inset-0 flex items-center justify-center bg-[#11392a]/60 text-[13.5px] text-white">Checking the photo…</div>
           )}
         </div>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFile} />

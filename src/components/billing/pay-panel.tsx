@@ -15,7 +15,7 @@ function PaidBy({ mode, onPick }: { mode: string; onPick: (m: string) => void })
       <legend className="mb-[6px] text-[14.5px] font-semibold">Paid by</legend>
       <div className="grid grid-cols-3 gap-[8px]">
         {MODES.map(([m, Icon]) => (
-          <label key={m} className="grid cursor-pointer justify-items-center gap-[5px] rounded-[12px] border border-[#b9d0ca] py-[12px] text-[14.5px] font-semibold has-[:checked]:border-accent has-[:checked]:bg-[#e3f5ee] has-[:checked]:text-[#0a5a48] has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
+          <label key={m} className="grid cursor-pointer justify-items-center gap-[5px] rounded-[12px] border border-[#d2c8a8] py-[12px] text-[14.5px] font-semibold has-[:checked]:border-accent has-[:checked]:bg-[#f9ebca] has-[:checked]:text-[#123b2b] has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
             <input type="radio" name="mode" value={m} checked={mode === m} onChange={() => onPick(m)} className="sr-only" />
             <Icon className="size-[23px]" aria-hidden />{m}
           </label>
@@ -34,7 +34,7 @@ export function TakePayment({ packageId, patient, name, due, payments, className
         <>
           <h3 className="mb-[10px] mt-[28px] text-[17px] font-bold">Paid so far</h3>
           <ul className="grid gap-[9px]">
-            {payments.map((p) => <li key={p.id} className="flex justify-between gap-[12px]"><span className="text-[#48605b]">{p.text}</span><b className="tnum">{inr(p.amount)}</b></li>)}
+            {payments.map((p) => <li key={p.id} className="flex justify-between gap-[12px]"><span className="text-[#2f5242]">{p.text}</span><b className="tnum">{inr(p.amount)}</b></li>)}
           </ul>
         </>
       )}
@@ -53,17 +53,17 @@ function PaymentForm({ packageId, due }: { packageId: number; due: number }) {
       <label className="block text-[14.5px] font-semibold">
         <span className="mb-[6px] block">Amount</span>
         <span className="relative block">
-          <span aria-hidden className="absolute left-[16px] top-1/2 -translate-y-1/2 text-[25px] text-[#48605b]">₹</span>
-          <input name="amount" inputMode="numeric" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 8))} className="h-[62px] w-full rounded-[11px] border border-[#a9bdb7] pl-[42px] pr-[13px] text-[28px] font-bold tracking-[-0.03em] outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
+          <span aria-hidden className="absolute left-[16px] top-1/2 -translate-y-1/2 text-[25px] text-[#2f5242]">₹</span>
+          <input name="amount" inputMode="numeric" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 8))} className="h-[62px] w-full rounded-[11px] border border-[#b3b396] pl-[42px] pr-[13px] text-[28px] font-bold tracking-[-0.03em] outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
         </span>
       </label>
       <div className="-mt-[6px] flex flex-wrap gap-[8px]">
         {([["Full amount", due], ["Half", half]] as const).filter(([, v], i) => i === 0 || (v > 0 && v < due)).map(([label, v]) => (
-          <button key={label} type="button" aria-pressed={value === v} onClick={() => setAmount(String(v))} className={cn("h-[38px] rounded-full border px-[14px] text-[14.5px] font-semibold", value === v ? "border-accent bg-accent text-white" : "border-[#b9d0ca] hover:bg-[#e3f5ee]")}>{label}, {inr(v)}</button>
+          <button key={label} type="button" aria-pressed={value === v} onClick={() => setAmount(String(v))} className={cn("h-[38px] rounded-full border px-[14px] text-[14.5px] font-semibold", value === v ? "border-accent bg-accent text-white" : "border-[#d2c8a8] hover:bg-[#f9ebca]")}>{label}, {inr(v)}</button>
         ))}
       </div>
       <PaidBy mode={mode} onPick={setMode} />
-      <p className="flex justify-between"><span className="text-[#48605b]">Left after this</span><b className="text-[16px] tnum" aria-live="polite">{inr(ok ? due - value : due)}</b></p>
+      <p className="flex justify-between"><span className="text-[#2f5242]">Left after this</span><b className="text-[16px] tnum" aria-live="polite">{inr(ok ? due - value : due)}</b></p>
     </SendForm>
   );
 }

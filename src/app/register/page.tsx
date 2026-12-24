@@ -321,7 +321,7 @@ function PatientRegisterPage({ error, step }: { error?: string; step?: string })
                       name="sex"
                       required
                       defaultValue=""
-                      className={`${authControl} px-[11px] [&>option]:bg-[#04100e]`}
+                      className={`${authControl} px-[11px] [&>option]:bg-[#164734]`}
                     >
                       <option value="" disabled>
                         Choose

@@ -114,6 +114,13 @@ export async function completeErasure(fd: FormData) {
     s.doseLogs = s.doseLogs.filter((x) => x.patientId !== pid);
     // Older dose logs are not in the snapshot: remove them directly.
     sql("DELETE FROM dose_logs WHERE patient_id = $1", [pid]);
+    // Questions and their photos came from the app. A doctor's answer is part of the clinical record.
+    const asked = s.questions.filter((x) => x.patientId === pid);
+    erasedFiles.push(...asked.flatMap((x) => x.photos));
+    s.questions = s.questions.filter((x) => x.patientId !== pid || (scope === "app" && x.answer));
+    for (const x of asked) Object.assign(x, { body: "Erased", photos: [] });
+    // The weekly answers came from the app.
+    s.hairChecks = s.hairChecks.filter((x) => x.patientId !== pid);
     s.intakes = s.intakes.filter((x) => !(x.patientId === pid && (scope === "full" || x.source === "app")));
     s.orders = s.orders.filter((x) => !(x.patientId === pid && x.status !== "collected"));
     s.consents.filter((c) => c.patientId === pid && !c.revokedAt && (scope === "full" || c.purpose !== "clinical_record")).forEach((c) => (c.revokedAt = new Date().toISOString()));
@@ -130,6 +137,7 @@ export async function completeErasure(fd: FormData) {
         s.gradings = s.gradings.filter((x) => x.patientId !== pid);
         s.plans = s.plans.filter((x) => x.patientId !== pid);
         s.reviews = s.reviews.filter((x) => x.patientId !== pid);
+        s.followUps = s.followUps.filter((x) => x.patientId !== pid);
         s.treatmentSessions = s.treatmentSessions.filter((x) => x.patientId !== pid);
         p.name = `Erased patient ${p.id}`;
         p.phone = "";

@@ -37,7 +37,7 @@ export function DoseRing({ className }: { className?: string }) {
       </svg>
       <div className="absolute inset-0 grid content-center justify-items-center">
         <strong className="text-[46px] font-bold leading-none tracking-[-0.05em] text-white">{all ? <Check key="all" className="dose-pop size-[56px]" aria-hidden /> : `${done} of ${doses.length}`}</strong>
-        <span className="mt-[5px] text-[15px] text-[#b7d2ca]">{all ? "All done today" : "doses today"}</span>
+        <span className="mt-[5px] text-[15px] text-[#dfd6b9]">{all ? "All done today" : "doses today"}</span>
       </div>
     </div>
   );
@@ -47,7 +47,7 @@ export function DoseRing({ className }: { className?: string }) {
 export function DoseList({ back, nowHM, hadError }: { back: "/app" | "/app/doses"; nowHM: string; hadError?: boolean }) {
   const { doses, tick } = useContext(DoseBoard);
   return (
-    <ul className="divide-y divide-[#dbe5e2]">
+    <ul className="divide-y divide-[#eddfbc]">
       {doses.map((d) => {
         const late = !d.logged && d.time < nowHM;
         return (
@@ -67,14 +67,14 @@ export function DoseList({ back, nowHM, hadError }: { back: "/app" | "/app/doses
                 type="submit"
                 aria-pressed={d.logged}
                 aria-label={`${d.itemName}, ${hmLabel(d.time)}, ${d.logged ? "taken" : late ? "not taken yet, due earlier today" : "not taken yet"}`}
-                className="group flex w-full items-center gap-[13px] px-[18px] py-[13px] text-left hover:bg-[#f4f9f7] focus-visible:outline-offset-[-3px]"
+                className="group flex w-full items-center gap-[13px] px-[18px] py-[13px] text-left hover:bg-[#fff4da] focus-visible:outline-offset-[-3px]"
               >
                 <span className={cn("w-[66px] shrink-0 whitespace-nowrap text-[14.5px] font-semibold tnum", late ? "text-[#8f4a06]" : "text-ink-3")}>{hmLabel(d.time)}</span>
                 <span className="min-w-0 flex-1">
                   <span className={cn("block text-[16px] leading-[1.35]", d.logged ? "text-ink-3" : "font-semibold")}>{d.itemName}</span>
                   <span className="block text-[14px] leading-[1.45] text-ink-3">{d.logged ? "Taken. Tap again to undo." : late ? `${d.dose}. Due earlier today.` : d.dose}</span>
                 </span>
-                <span className={cn("grid size-[46px] shrink-0 place-items-center rounded-full border-[2.5px] transition-colors duration-200", d.logged ? "border-accent bg-accent text-white" : "border-[#9fb5ae] text-transparent group-hover:border-accent")}>
+                <span className={cn("grid size-[46px] shrink-0 place-items-center rounded-full border-[2.5px] transition-colors duration-200", d.logged ? "border-accent bg-accent text-white" : "border-[#a0a78c] text-transparent group-hover:border-accent")}>
                   <Check key={String(d.logged)} size={25} className={cn(d.logged && "dose-pop")} aria-hidden />
                 </span>
               </button>

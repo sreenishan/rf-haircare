@@ -106,8 +106,8 @@ export default async function CompliancePage({ searchParams }: { searchParams: P
                       <form action={completeErasure} className="space-y-[8px] rounded-[10px] border border-line p-[14px]">
                         <input type="hidden" name="requestId" value={r.id} />
                         <p className="text-[13px] font-medium">Erase</p>
-                        <label className="flex items-start gap-[8px] text-[13px]"><input type="radio" name="scope" value="app" defaultChecked className="mt-[3px] accent-[#0f766e]" /> App data and home photos only. The clinical record is kept under medical-record retention rules.</label>
-                        <label className="flex items-start gap-[8px] text-[13px]"><input type="radio" name="scope" value="full" className="mt-[3px] accent-[#0f766e]" /> Everything, including clinic photos and notes (only where no retention duty applies). Billing rows are kept, anonymised.</label>
+                        <label className="flex items-start gap-[8px] text-[13px]"><input type="radio" name="scope" value="app" defaultChecked className="mt-[3px] accent-[#164734]" /> App data and home photos only. The clinical record is kept under medical-record retention rules.</label>
+                        <label className="flex items-start gap-[8px] text-[13px]"><input type="radio" name="scope" value="full" className="mt-[3px] accent-[#164734]" /> Everything, including clinic photos and notes (only where no retention duty applies). Billing rows are kept, anonymised.</label>
                         <Input name="note" placeholder="Note to the record (optional)" aria-label="Note" />
                         <label className="flex items-center gap-[8px] text-[12.5px] text-critical"><input type="checkbox" name="confirm" required className="accent-[#b42323]" /> This cannot be undone</label>
                         <Button type="submit" variant="danger" size="sm">Complete erasure</Button>

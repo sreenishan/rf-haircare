@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "RF Health Hair & Scalp: follow each hair patient from the first visit to visible results.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0f766e" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#164734" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

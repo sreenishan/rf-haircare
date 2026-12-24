@@ -4,7 +4,7 @@ import { useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 
-const box = "h-[46px] rounded-[12px] border border-[#a9bdb7] bg-[#fff] text-[15px] text-[#0d2421]";
+const box = "h-[46px] rounded-[12px] border border-[#b3b396] bg-[#fff] text-[15px] text-[#0c291d]";
 
 /** Search and choices for the patient list. Results follow as you type. */
 export function PatientSearch({ q, status, doctor, need, doctors }: { q: string; status: string; doctor: string; need: string; doctors: { id: number; name: string }[] }) {
@@ -38,7 +38,7 @@ export function PatientSearch({ q, status, doctor, need, doctors }: { q: string;
     >
       <input type="hidden" name="need" value={need} />
       <div className="relative min-w-0 flex-[1_1_260px]">
-        <Search className="pointer-events-none absolute left-[14px] top-[14px] size-[18px] text-[#48605b]" aria-hidden />
+        <Search className="pointer-events-none absolute left-[14px] top-[14px] size-[18px] text-[#2f5242]" aria-hidden />
         <input
           name="q"
           type="search"
@@ -50,7 +50,7 @@ export function PatientSearch({ q, status, doctor, need, doctors }: { q: string;
             clearTimeout(timer.current);
             timer.current = setTimeout(go, 300);
           }}
-          className={`${box} w-full pl-[42px] pr-[12px] placeholder:text-[#5f746f]`}
+          className={`${box} w-full pl-[42px] pr-[12px] placeholder:text-[#4c6152]`}
         />
       </div>
       <select name="status" defaultValue={status} onChange={go} aria-label="Treatment" className={`${box} min-w-0 flex-[1_1_150px] px-[12px] sm:flex-none`}>

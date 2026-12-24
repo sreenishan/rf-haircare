@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Video } from "lucide-react";
+import { MessageCircleQuestion, Video } from "lucide-react";
 import { db } from "@/lib/store";
 import { requirePatient } from "@/lib/auth";
 import { requestOnlineReview } from "@/app/actions/app";
@@ -51,11 +51,18 @@ export default async function AppReviews() {
               </Card>
             );
           })}
+          <Card>
+            <h2 className="text-[17px] font-bold tracking-[-0.02em]">Need to talk before that?</h2>
+            <div className="mt-[12px] flex flex-wrap gap-[8px]">
+              <Link href="/app/visit" className={softQuiet}><Video size={19} aria-hidden /> Book a video call</Link>
+              <Link href="/app/ask" className={softQuiet}><MessageCircleQuestion size={19} aria-hidden /> Send a question</Link>
+            </div>
+          </Card>
         </Stack>
         {past.length > 0 && (
           <Card className="p-0">
             <h2 className="px-[18px] pb-[8px] pt-[17px] text-[18px] font-bold tracking-[-0.02em]">Earlier</h2>
-            <ul className="divide-y divide-[#dbe5e2]">
+            <ul className="divide-y divide-[#eddfbc]">
               {past.map((r) => <Row key={r.id} title={r.label} detail={fmtDate(r.dueDate)}><StatusBadge status={r.status} /></Row>)}
             </ul>
           </Card>

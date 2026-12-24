@@ -64,7 +64,7 @@ export default async function ExportPage({ params, searchParams }: { params: Pro
 function Option({ value, label, help, disabled, defaultChecked }: { value: string; label: string; help: string; disabled?: boolean; defaultChecked?: boolean }) {
   return (
     <label className={disabled ? "flex items-start gap-[10px] rounded-[10px] border border-line bg-surface-3 px-[14px] py-[10px] opacity-70" : "flex cursor-pointer items-start gap-[10px] rounded-[10px] border border-line px-[14px] py-[10px] has-[:checked]:border-accent has-[:checked]:bg-accent-soft"}>
-      <input type="radio" name="purpose" value={value} disabled={disabled} defaultChecked={defaultChecked && !disabled} required className="mt-[3px] accent-[#0f766e]" />
+      <input type="radio" name="purpose" value={value} disabled={disabled} defaultChecked={defaultChecked && !disabled} required className="mt-[3px] accent-[#164734]" />
       <span>
         <span className="block text-[13.5px] font-medium text-ink">{label}</span>
         <span className="block text-[12.5px] text-ink-3">{help}</span>

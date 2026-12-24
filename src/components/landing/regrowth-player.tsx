@@ -110,17 +110,17 @@ export function RegrowthPlayer() {
           aria-label="Animation of a thin patch of scalp filling with hair over six months"
           className="absolute inset-0 size-full object-cover"
         />
-        <span className="absolute left-[14px] top-[14px] rounded-full bg-[#04100e]/90 px-[16px] py-[8px] text-[16px] font-semibold tabular-nums text-white lg:text-[18px]">{stage(progress)}</span>
+        <span className="absolute left-[14px] top-[14px] rounded-full bg-[#164734]/90 px-[16px] py-[8px] text-[16px] font-semibold tabular-nums text-white lg:text-[18px]">{stage(progress)}</span>
         {/* Day 1 stays in the corner, so there is always something to compare with. */}
-        <div className="absolute bottom-[14px] right-[14px] w-[27%] overflow-hidden rounded-[12px] border-2 border-white shadow-[0_6px_20px_rgb(4_16_14/0.45)]">
+        <div className="absolute bottom-[14px] right-[14px] w-[27%] overflow-hidden rounded-[12px] border-2 border-white shadow-[0_6px_20px_rgb(22_71_52/0.45)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/landing/regrowth-day1-small.webp" alt="" width={480} height={360} loading="lazy" className="block h-auto w-full" />
-          <span className="absolute bottom-[6px] left-[6px] rounded-full bg-white px-[9px] py-[3px] text-[12px] font-semibold text-[#0d2b27]">Day 1</span>
+          <span className="absolute bottom-[6px] left-[6px] rounded-full bg-white px-[9px] py-[3px] text-[12px] font-semibold text-[#0c291e]">Day 1</span>
         </div>
       </div>
 
       <div className="mt-[16px] flex items-center gap-[16px]">
-        <button type="button" onClick={toggle} aria-label={playing ? "Pause the animation" : "Play the animation"} className="flex size-[48px] shrink-0 items-center justify-center rounded-full bg-[#5df2a3] text-[#04201a] hover:bg-[#86f7bb] active:scale-[0.96]">
+        <button type="button" onClick={toggle} aria-label={playing ? "Pause the animation" : "Play the animation"} className="flex size-[48px] shrink-0 items-center justify-center rounded-full bg-[#5df2a3] text-[#0b281c] hover:bg-[#86f7bb] active:scale-[0.96]">
           {playing ? <Pause className="size-[20px]" fill="currentColor" aria-hidden /> : <Play className="ml-[2px] size-[20px]" fill="currentColor" aria-hidden />}
         </button>
         <div className="min-w-0 flex-1">

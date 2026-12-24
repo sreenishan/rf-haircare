@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /** Building blocks for the patient app screens. */
 export function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <section className={cn("card-in min-w-0 overflow-hidden rounded-[18px] border border-[#dbe5e2] bg-[#fff] p-[18px]", className)}>{children}</section>;
+  return <section className={cn("card-in min-w-0 overflow-hidden rounded-[18px] border border-[#eddfbc] bg-[#fff] p-[18px]", className)}>{children}</section>;
 }
 
 export function CardTitle({ children, side }: { children: React.ReactNode; side?: React.ReactNode }) {
@@ -55,7 +55,7 @@ export function Row({ icon, title, detail, children }: { icon?: React.ReactNode;
 
 export function RowLink({ href, title, detail, icon }: { href: string; title: string; detail?: string; icon?: React.ReactNode }) {
   return (
-    <Link href={href} className="flex items-center gap-[14px] px-[18px] py-[15px] hover:bg-[#f4f9f7] focus-visible:outline-offset-[-3px]">
+    <Link href={href} className="flex items-center gap-[14px] px-[18px] py-[15px] hover:bg-[#fff4da] focus-visible:outline-offset-[-3px]">
       {icon && <span className="shrink-0 text-accent">{icon}</span>}
       <span className="min-w-0 flex-1">
         <span className="block text-[15.5px] font-semibold">{title}</span>

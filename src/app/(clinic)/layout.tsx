@@ -5,6 +5,9 @@ import { requireUser } from "@/lib/auth";
 import { NAV_BY_ROLE, canAccess, landingFor } from "@/lib/access";
 import { ROLE_LABEL } from "@/lib/constants";
 import { missedReviews } from "@/lib/day";
+import { followUpCount, followUps } from "@/lib/followups";
+import { openQuestions } from "@/lib/questions";
+import { CallAlert } from "@/components/call/call-alert";
 import { cancelAlerts, visitRequests } from "@/lib/first-visit";
 import { readFlash } from "@/lib/flash";
 import { q } from "@/lib/pg";
@@ -21,6 +24,8 @@ export default async function ClinicLayout({ children }: { children: React.React
   const s = await db();
   const counts: Record<string, number> = {
     "/appointments": visitRequests(s, user).length + cancelAlerts(s, user).length,
+    "/questions": user.role === "doctor" ? openQuestions(s, user).length : 0,
+    "/followups": followUpCount(followUps(s, user), user.role),
     "/reviews": missedReviews(s, user).length,
     "/patients/referrals": s.skinReferrals.filter((r) => r.status === "pending").length,
   };
@@ -37,6 +42,7 @@ export default async function ClinicLayout({ children }: { children: React.React
       clinicName={s.settings.clinicName}
       flash={await readFlash()}
     >
+      {user.role === "doctor" && <CallAlert side="doctor" />}
       {allowed ? (
         children
       ) : (

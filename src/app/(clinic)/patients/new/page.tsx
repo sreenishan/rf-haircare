@@ -110,14 +110,14 @@ export default async function NewPatientPage({ searchParams }: { searchParams: P
             <FormSection title="Consent">
               <div className="space-y-[10px]">
                 <label className="flex items-start gap-[10px] rounded-[10px] border border-line px-[14px] py-[12px]">
-                  <input type="checkbox" name="consentClinical" required className="mt-[3px] h-[15px] w-[15px] accent-[#0f766e]" />
+                  <input type="checkbox" name="consentClinical" required className="mt-[3px] h-[15px] w-[15px] accent-[#164734]" />
                   <span>
                     <span className="block text-[13.5px] font-medium text-ink">Clinical record (required)</span>
                     <span className="block text-[12.5px] text-ink-3">{CONSENT_HELP.clinical_record} Signed form on file.</span>
                   </span>
                 </label>
                 <label className="flex items-start gap-[10px] rounded-[10px] border border-line px-[14px] py-[12px]">
-                  <input type="checkbox" name="consentTeaching" className="mt-[3px] h-[15px] w-[15px] accent-[#0f766e]" />
+                  <input type="checkbox" name="consentTeaching" className="mt-[3px] h-[15px] w-[15px] accent-[#164734]" />
                   <span>
                     <span className="block text-[13.5px] font-medium text-ink">Teaching (optional)</span>
                     <span className="block text-[12.5px] text-ink-3">{CONSENT_HELP.teaching} The patient can withdraw it at any time.</span>

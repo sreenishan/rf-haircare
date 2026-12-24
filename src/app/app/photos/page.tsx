@@ -48,7 +48,7 @@ export default async function AppPhotos({ searchParams }: { searchParams: Promis
               return (
                 <li key={v}>
                   <Card className="flex h-full items-center gap-[14px] p-[14px] lg:flex-col lg:items-start">
-                    <span className="relative grid size-[78px] shrink-0 place-items-center rounded-[14px] bg-[#0b2b26] text-[#5df2a3] lg:h-[190px] lg:w-full">
+                    <span className="relative grid size-[78px] shrink-0 place-items-center rounded-[14px] bg-[#103829] text-[#5df2a3] lg:h-[190px] lg:w-full">
                       <ViewDrawing view={v} className="size-[58px] lg:size-[130px]" />
                       {sent && <span className="absolute -bottom-[5px] -right-[5px] grid size-[28px] place-items-center rounded-full border-2 border-[#fff] bg-accent text-white lg:bottom-[10px] lg:right-[10px]"><Check size={16} aria-hidden /></span>}
                     </span>
@@ -78,9 +78,9 @@ export default async function AppPhotos({ searchParams }: { searchParams: Promis
             <h2 className="mb-[10px] text-[18px] font-bold tracking-[-0.02em]">Photos you have sent</h2>
             <ul className="grid grid-cols-2 gap-[12px] sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(210px,1fr))]">
               {mine.slice(0, 8).map((x) => (
-                <li key={x.id} className="overflow-hidden rounded-[14px] border border-[#dbe5e2] bg-[#fff]">
+                <li key={x.id} className="overflow-hidden rounded-[14px] border border-[#eddfbc] bg-[#fff]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/photos/${x.id}`} alt="" loading="lazy" className="aspect-[4/3] w-full bg-[#e9f0ee] object-cover" />
+                  <img src={`/api/photos/${x.id}`} alt="" loading="lazy" className="aspect-[4/3] w-full bg-[#f9ebca] object-cover" />
                   <p className="px-[12px] py-[9px] text-[14.5px] font-semibold leading-[1.35]">{HOME_VIEW[x.view]?.label}<span className="block text-[14px] font-normal text-ink-3">{fmtDate(x.takenAt)}</span></p>
                 </li>
               ))}

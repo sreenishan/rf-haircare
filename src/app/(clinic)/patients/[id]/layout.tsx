@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 const SEX = { M: "Male", F: "Female", O: "Other" };
-const mint = cn(softBtn, "h-[48px] w-full bg-[#5df2a3] text-[#04201a] hover:bg-[#86f8bb]");
+const mint = cn(softBtn, "h-[48px] w-full bg-[#5df2a3] text-[#0b281c] hover:bg-[#86f8bb]");
 
 export default async function PatientLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const user = await requireUser();
@@ -54,7 +54,7 @@ export default async function PatientLayout({ children, params }: { children: Re
 
   const badges = (
     <>
-      {p.status !== "active" && <span className="rounded-full bg-[#fff] px-[10px] py-[3px] text-[13.5px] font-semibold text-[#334d48]">{p.status === "completed" ? "Completed" : "Stopped"}</span>}
+      {p.status !== "active" && <span className="rounded-full bg-[#fff] px-[10px] py-[3px] text-[13.5px] font-semibold text-[#164734]">{p.status === "completed" ? "Completed" : "Stopped"}</span>}
       {!hasConsent(s, id, "clinical_record") && <span className="rounded-full bg-[#fde8e7] px-[10px] py-[3px] text-[13.5px] font-semibold text-[#a11d1d]">No consent for the record</span>}
     </>
   );
@@ -69,7 +69,7 @@ export default async function PatientLayout({ children, params }: { children: Re
 
   return (
     <>
-      <Link href="/patients" className="-ml-[4px] mb-[8px] inline-flex h-[40px] items-center gap-[4px] rounded-[10px] pl-[2px] pr-[10px] text-[14.5px] font-semibold text-accent hover:bg-[#e3f5ee]">
+      <Link href="/patients" className="-ml-[4px] mb-[8px] inline-flex h-[40px] items-center gap-[4px] rounded-[10px] pl-[2px] pr-[10px] text-[14.5px] font-semibold text-accent hover:bg-[#f9ebca]">
         <ChevronLeft className="size-[19px]" aria-hidden /> All patients
       </Link>
       <RecordHead
@@ -87,11 +87,11 @@ export default async function PatientLayout({ children, params }: { children: Re
               <h1 className="text-[27px] font-bold leading-[1.15] tracking-[-0.04em] text-white [overflow-wrap:anywhere] sm:text-[32px]">{p.name}</h1>
               {badges}
             </div>
-            <p className="mt-[5px] text-[15px] text-[#a9c8bf]">{who}</p>
+            <p className="mt-[5px] text-[15px] text-[#d3cdb0]">{who}</p>
             <dl className="mb-[20px] mt-[14px]">
               {facts.map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-[16px] border-t border-white/12 py-[8px] text-[15px]">
-                  <dt className="shrink-0 text-[#a9c8bf]">{k}</dt>
+                  <dt className="shrink-0 text-[#d3cdb0]">{k}</dt>
                   <dd className={cn("min-w-0 text-right font-semibold [overflow-wrap:anywhere]", k === "Next" && care.needs[0] === "missed" && "text-[#ffb3ad]")}>{v}</dd>
                 </div>
               ))}
@@ -100,18 +100,18 @@ export default async function PatientLayout({ children, params }: { children: Re
           </PhotoStage>
         }
         bar={
-          <section className="flex flex-wrap items-center gap-x-[28px] gap-y-[10px] rounded-[18px] bg-[linear-gradient(120deg,#0b2b26,#04100e)] px-[20px] py-[16px] text-[#e4f1ed]">
+          <section className="flex flex-wrap items-center gap-x-[28px] gap-y-[10px] rounded-[18px] bg-[linear-gradient(120deg,#103829,#164734)] px-[20px] py-[16px] text-[#fff3d5]">
             <div className="min-w-0 flex-[1_1_260px]">
               <div className="flex flex-wrap items-center gap-[10px]">
                 <h1 className="text-[23px] font-bold leading-[1.2] tracking-[-0.03em] text-white [overflow-wrap:anywhere]">{p.name}</h1>
                 {badges}
               </div>
-              <p className="text-[14.5px] text-[#a9c8bf]">{who}</p>
+              <p className="text-[14.5px] text-[#d3cdb0]">{who}</p>
             </div>
             <dl className="flex flex-wrap gap-x-[28px] gap-y-[8px]">
               {facts.filter(([k]) => ["Problem", "Grade", "Doctor", "Next"].includes(k)).map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-[14px] text-[#a9c8bf]">{k}</dt>
+                  <dt className="text-[14px] text-[#d3cdb0]">{k}</dt>
                   <dd className="text-[14.5px] font-semibold">{v}</dd>
                 </div>
               ))}

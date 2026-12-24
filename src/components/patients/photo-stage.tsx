@@ -42,14 +42,14 @@ export function PhotoStage({ patientId, pattern, photos, firstIds, startView, ca
 
   return (
     <>
-      <section className="card-in overflow-hidden rounded-[20px] bg-[#04100e] text-[#e4f1ed] lg:flex">
+      <section className="card-in overflow-hidden rounded-[20px] bg-[#164734] text-[#fff3d5] lg:flex">
         <div className="relative aspect-[4/3] w-full shrink-0 select-none overflow-hidden lg:w-[min(62%,calc(min(64vh,680px)*4/3))]">
           {!first ? (
-            <div className="grid h-full place-items-center bg-[#e9f0ee] px-[20px] text-center text-[#0d2421]">
+            <div className="grid h-full place-items-center bg-[#f9ebca] px-[20px] text-center text-[#0c291d]">
               <div className="grid justify-items-center">
                 <HeadMap pattern={pattern} className="w-[34%] min-w-[96px] max-w-[190px]" />
                 <h2 className="mt-[12px] text-[20px] font-bold tracking-[-0.02em]">No photos yet</h2>
-                <p className="mt-[4px] max-w-[360px] text-[15px] text-[#48605b]">Later photos are compared with the ones from the first visit.</p>
+                <p className="mt-[4px] max-w-[360px] text-[15px] text-[#2f5242]">Later photos are compared with the ones from the first visit.</p>
               </div>
             </div>
           ) : !after ? (
@@ -61,7 +61,7 @@ export function PhotoStage({ patientId, pattern, photos, firstIds, startView, ca
             <PhotoSlider key={`${first.id}-${after.view}`} first={first} after={after} firstLabel="First photo" afterLabel={later(first.takenAt, after.takenAt)} />
           )}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col bg-[linear-gradient(160deg,#0b2b26,#071a17)] p-[18px] sm:p-[26px]">{children}</div>
+        <div className="flex min-w-0 flex-1 flex-col bg-[linear-gradient(160deg,#103829,#154533)] p-[18px] sm:p-[26px]">{children}</div>
       </section>
 
       {(first || captureHref) && (
@@ -77,7 +77,7 @@ export function PhotoStage({ patientId, pattern, photos, firstIds, startView, ca
                     setView(v);
                     setAfter(undefined);
                   }}
-                  className={cn("h-[40px] shrink-0 rounded-[11px] border px-[13px] text-[14.5px] font-semibold", v === view ? "border-accent bg-accent text-white" : "border-[#dbe5e2] bg-[#fff] hover:bg-[#e3f5ee]")}
+                  className={cn("h-[40px] shrink-0 rounded-[11px] border px-[13px] text-[14.5px] font-semibold", v === view ? "border-accent bg-accent text-white" : "border-[#eddfbc] bg-[#fff] hover:bg-[#f9ebca]")}
                 >
                   {VIEW_LABEL[v]} <span className="font-medium opacity-80">{photos.filter((p) => p.view === v).length}</span>
                 </button>
@@ -86,16 +86,16 @@ export function PhotoStage({ patientId, pattern, photos, firstIds, startView, ca
           )}
           <div className="-mx-[4px] flex gap-[10px] overflow-x-auto p-[4px]">
             {others.map((p) => (
-              <button key={p.id} type="button" aria-pressed={p.id === after?.id} onClick={() => setAfter(p.id)} className={cn("w-[136px] shrink-0 overflow-hidden rounded-[13px] border border-[#dbe5e2] bg-[#fff] text-left", p.id === after?.id && "shadow-[0_0_0_3px_#0f766e]")}>
-                <span className="relative block h-[84px] overflow-hidden bg-[#e9f0ee]"><Picture photo={p} alt="" /></span>
+              <button key={p.id} type="button" aria-pressed={p.id === after?.id} onClick={() => setAfter(p.id)} className={cn("w-[136px] shrink-0 overflow-hidden rounded-[13px] border border-[#eddfbc] bg-[#fff] text-left", p.id === after?.id && "shadow-[0_0_0_3px_#164734]")}>
+                <span className="relative block h-[84px] overflow-hidden bg-[#f9ebca]"><Picture photo={p} alt="" /></span>
                 <span className="block px-[10px] pb-[9px] pt-[7px] text-[14px] font-semibold leading-[18px]">
                   {fmtDate(p.takenAt)}
-                  <span className="block font-normal text-[#48605b]">{p.source === "home" ? "From home" : "At the clinic"}</span>
+                  <span className="block font-normal text-[#2f5242]">{p.source === "home" ? "From home" : "At the clinic"}</span>
                 </span>
               </button>
             ))}
             {captureHref && (
-              <Link href={captureHref} className="grid min-h-[84px] w-[136px] shrink-0 place-content-center justify-items-center gap-[7px] rounded-[13px] border border-dashed border-[#8fb3aa] bg-[#fff] text-[14.5px] font-semibold text-accent hover:bg-[#e3f5ee]">
+              <Link href={captureHref} className="grid min-h-[84px] w-[136px] shrink-0 place-content-center justify-items-center gap-[7px] rounded-[13px] border border-dashed border-[#8d9b82] bg-[#fff] text-[14.5px] font-semibold text-accent hover:bg-[#f9ebca]">
                 <Camera className="size-[24px]" aria-hidden /> Take photos
               </Link>
             )}

@@ -10,7 +10,7 @@ export function DaysPicker({ value }: { value: number }) {
   return (
     <div className="flex flex-wrap items-center gap-[7px]">
       {[14, 30, 45, 60].map((d) => (
-        <button key={d} type="button" aria-pressed={Number(days) === d} onClick={() => setDays(String(d))} className={cn("h-[46px] rounded-[11px] border px-[14px] text-[14.5px] font-semibold", Number(days) === d ? "border-accent bg-accent text-white" : "border-[#b9d0ca] hover:bg-[#e3f5ee]")}>{d} days</button>
+        <button key={d} type="button" aria-pressed={Number(days) === d} onClick={() => setDays(String(d))} className={cn("h-[46px] rounded-[11px] border px-[14px] text-[14.5px] font-semibold", Number(days) === d ? "border-accent bg-accent text-white" : "border-[#d2c8a8] hover:bg-[#f9ebca]")}>{d} days</button>
       ))}
       <label className="flex items-center gap-[8px] text-[14.5px]">
         <span className="px-[4px]">or</span>

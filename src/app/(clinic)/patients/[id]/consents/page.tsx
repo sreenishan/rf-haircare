@@ -59,7 +59,7 @@ export default async function ConsentsPage({ params, searchParams }: { params: P
                         <input type="hidden" name="patientId" value={id} />
                         <input type="hidden" name="purpose" value={purpose} />
                         <label className="flex items-center gap-[6px] text-[12.5px] text-ink-2">
-                          <input type="checkbox" name="signed" required className="accent-[#0f766e]" /> Signed form on file
+                          <input type="checkbox" name="signed" required className="accent-[#164734]" /> Signed form on file
                         </label>
                         <Button type="submit" size="sm">Record</Button>
                       </form>

@@ -29,15 +29,15 @@ export function SidePanel({ title, note, button, className, label, children }: {
           aria-label={title}
           onClose={() => setOpen(false)}
           onClick={(e) => e.target === e.currentTarget && close()}
-          className="side-panel m-0 ml-auto h-dvh max-h-none w-[min(460px,100vw)] max-w-none overflow-y-auto whitespace-normal bg-[#fff] p-0 text-left text-[15px] text-[#0d2421] backdrop:bg-[#04100e]/45"
+          className="side-panel m-0 ml-auto h-dvh max-h-none w-[min(460px,100vw)] max-w-none overflow-y-auto whitespace-normal bg-[#fff] p-0 text-left text-[15px] text-[#0c291d] backdrop:bg-[#061811]/55"
         >
           <div className="px-[16px] pb-[32px] pt-[20px] sm:px-[24px]">
             <header className="mb-[18px] flex items-start justify-between gap-[12px]">
               <div className="min-w-0">
                 <h2 className="text-[24px] font-bold leading-[1.2] tracking-[-0.035em]">{title}</h2>
-                {note && <p className="mt-[5px] text-[#48605b]">{note}</p>}
+                {note && <p className="mt-[5px] text-[#2f5242]">{note}</p>}
               </div>
-              <button type="button" onClick={close} aria-label="Close" className="-mr-[10px] -mt-[8px] flex size-[44px] shrink-0 items-center justify-center rounded-[11px] hover:bg-[#e3f5ee]"><X size={22} /></button>
+              <button type="button" onClick={close} aria-label="Close" className="-mr-[10px] -mt-[8px] flex size-[44px] shrink-0 items-center justify-center rounded-[11px] hover:bg-[#f9ebca]"><X size={22} /></button>
             </header>
             <ClosePanel.Provider value={close}>{children}</ClosePanel.Provider>
           </div>

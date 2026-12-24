@@ -26,7 +26,7 @@ export function MobileMenu({ links }: { links: string[][] }) {
         {open ? <X className="size-[20px]" aria-hidden /> : <Menu className="size-[20px]" aria-hidden />}
       </button>
       {open && (
-        <div id="mobile-menu" className="absolute inset-x-0 top-[68px] border-b border-white/15 bg-[#04100e] p-[10px]">
+        <div id="mobile-menu" className="absolute inset-x-0 top-[68px] border-b border-white/15 bg-[#164734] p-[10px]">
           {links.map(([href, label]) => (
             <a key={href} href={href} onClick={() => setOpen(false)} className="block rounded-[16px] px-[18px] py-[13px] text-[16px] font-medium text-white hover:bg-white/10">
               {label}

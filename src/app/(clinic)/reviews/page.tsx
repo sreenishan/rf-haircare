@@ -55,7 +55,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
                   time={current.key === "missed" ? `${daysBetween(r.dueDate, new Date())} days ago` : r.slot ? hmLabel(r.slot) : undefined}
                   title={<Link href={`/patients/${p.id}/reviews`} className="hover:text-accent">{p.name}</Link>}
                   badges={<><Badge tone={r.mode === "online" ? "info" : "neutral"}>{r.mode === "online" ? "Online" : "In clinic"}</Badge>{isOverdue(r) ? <Badge tone="critical">Late</Badge> : r.status !== "scheduled" && <StatusBadge status={r.status} />}</>}
-                  detail={<>{r.label}{p.phone && <>, <a href={`tel:${p.phone.replace(/\s/g, "")}`} className="hover:text-accent">{p.phone}</a></>}{r.outcome && current.key === "done" && <span className="block text-[#0d2421]">{r.outcome}</span>}</>}
+                  detail={<>{r.label}{p.phone && <>, <a href={`tel:${p.phone.replace(/\s/g, "")}`} className="hover:text-accent">{p.phone}</a></>}{r.outcome && current.key === "done" && <span className="block text-[#0c291d]">{r.outcome}</span>}</>}
                 >
                   {canAct && <ReviewActions review={r} back={`/reviews?tab=${current.key}`} role={user.role} />}
                 </DateRow>

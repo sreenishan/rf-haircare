@@ -38,7 +38,7 @@ export default async function AppShop({ searchParams }: { searchParams: Promise<
         return (
           <Card key={k.id}>
             <CardTitle side={`${done} of ${k.totalSessions} done`}>{k.name}</CardTitle>
-            <div className="flex gap-[6px]" aria-hidden>{Array.from({ length: k.totalSessions }, (_, i) => <i key={i} className={cn("h-[8px] flex-1 rounded-full", i < done ? "bg-accent" : "bg-[#d5e1dd]")} />)}</div>
+            <div className="flex gap-[6px]" aria-hidden>{Array.from({ length: k.totalSessions }, (_, i) => <i key={i} className={cn("h-[8px] flex-1 rounded-full", i < done ? "bg-accent" : "bg-[#e8dbb7]")} />)}</div>
             {next && (
               <form action={bookOwnSession} className="mt-[18px] space-y-[12px]">
                 <input type="hidden" name="sessionId" value={next.id} />
@@ -87,7 +87,7 @@ export default async function AppShop({ searchParams }: { searchParams: Promise<
       {orders.length > 0 && (
         <Card className="p-0">
           <h2 className="px-[18px] pb-[8px] pt-[17px] text-[18px] font-bold tracking-[-0.02em]">My orders</h2>
-          <ul className="divide-y divide-[#dbe5e2]">
+          <ul className="divide-y divide-[#eddfbc]">
             {orders.map((o) => (
               <Row key={o.id} title={o.items.map((i) => `${i.qty} × ${i.name}`).join(", ")} detail={`${fmtDate(o.createdAt)}, ${inr(o.items.reduce((a, i) => a + i.qty * i.price, 0))}`}><StatusBadge status={o.status} /></Row>
             ))}

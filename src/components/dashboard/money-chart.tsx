@@ -5,7 +5,7 @@ export function MoneyChart({ months }: { months: { key: string; short: string; l
   const top = Math.max(1, ...months.map((m) => m.total));
   return (
     <>
-      <div className="money-bars flex h-[170px] items-stretch gap-[10px] border-b border-[#c5d3cf] px-[4px] pt-[28px]">
+      <div className="money-bars flex h-[170px] items-stretch gap-[10px] border-b border-[#d9cead] px-[4px] pt-[28px]">
         {months.map((m, i) => {
           const h = (m.total / top) * 100;
           return (
@@ -16,7 +16,7 @@ export function MoneyChart({ months }: { months: { key: string; short: string; l
           );
         })}
       </div>
-      <div aria-hidden className="flex gap-[10px] px-[4px] pt-[6px] text-[13.5px] text-[#48605b]">
+      <div aria-hidden className="flex gap-[10px] px-[4px] pt-[6px] text-[13.5px] text-[#2f5242]">
         {months.map((m) => <span key={m.key} className="flex-1 text-center">{m.short}</span>)}
       </div>
     </>

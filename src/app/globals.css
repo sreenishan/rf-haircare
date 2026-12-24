@@ -3,7 +3,8 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    RF HEALTH · Hair & Scalp design tokens.
    Same system as RF Health HMS (Inter, 13px root, hairline panels, semantic
-   status colours) with the Hair & Scalp module accent: teal #0F766E on white.
+   status colours) with the Hair & Scalp module colours: Forest Green #164734,
+   Vanilla Cream #FFF1D0 and the logo's green #5DF2A3 (on dark green only).
    Pages never define their own palette.
    ═══════════════════════════════════════════════════════════════════════════ */
 
@@ -12,11 +13,11 @@
     "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
-  /* Accent: teal. Primary actions, links, focus and selection. */
-  --color-accent: #0f766e;
-  --color-accent-hover: #115e59;
-  --color-accent-soft: #effaf8;
-  --color-accent-border: #a7dcd5;
+  /* Accent: Forest Green. Primary actions, links, focus and selection. */
+  --color-accent: #164734;
+  --color-accent-hover: #0f3325;
+  --color-accent-soft: #fff2d3;
+  --color-accent-border: #cfc6a6;
 
   /* Semantic status. Each carries meaning; none is decorative. */
   --color-ok: #15803d;
@@ -35,27 +36,27 @@
   --color-done-soft: #f0f3f7;
   --color-done-border: #d3dbe5;
 
-  /* Neutrals. Neumorphism: every surface is the same soft blue-grey; depth
+  /* Neutrals. Neumorphism: every surface is the same soft cream; depth
      comes from paired shadows (light from the top left), not from colour. */
-  --color-ink: #0f1d2b;
-  --color-ink-2: #44546a;
-  --color-ink-3: #5f6f82;
-  --color-line: #d4dce5;
-  --color-line-2: #c8d1dc;
-  --color-neu: #e8edf3;
-  --color-surface: #e8edf3;
-  --color-surface-2: #e8edf3;
-  --color-surface-3: #e1e7ee;
+  --color-ink: #0c2a1e;
+  --color-ink-2: #335444;
+  --color-ink-3: #596b5b;
+  --color-line: #e9dcb8;
+  --color-line-2: #dfd3b1;
+  --color-neu: #fff1d0;
+  --color-surface: #fff1d0;
+  --color-surface-2: #fff1d0;
+  --color-surface-3: #f4e7c5;
 
   /* Raised: a card or button standing out of the surface. */
-  --shadow-card: 8px 8px 18px rgb(163 177 198 / 0.55), -8px -8px 18px rgb(255 255 255 / 0.9);
-  --shadow-raised-sm: 4px 4px 10px rgb(163 177 198 / 0.55), -4px -4px 10px rgb(255 255 255 / 0.9);
-  --shadow-pop: 14px 14px 32px rgb(150 165 188 / 0.55), -10px -10px 26px rgb(255 255 255 / 0.9);
+  --shadow-card: 8px 8px 18px rgb(182 181 152 / 0.55), -8px -8px 18px rgb(255 255 255 / 0.9);
+  --shadow-raised-sm: 4px 4px 10px rgb(182 181 152 / 0.55), -4px -4px 10px rgb(255 255 255 / 0.9);
+  --shadow-pop: 14px 14px 32px rgb(158 166 139 / 0.55), -10px -10px 26px rgb(255 255 255 / 0.9);
   /* Inset: a well pressed into the surface (fields, tracks, selected options). */
-  --shadow-inset: inset 3px 3px 7px rgb(163 177 198 / 0.6), inset -3px -3px 7px rgb(255 255 255 / 0.95);
-  --shadow-inset-sm: inset 2px 2px 4px rgb(163 177 198 / 0.55), inset -2px -2px 4px rgb(255 255 255 / 0.9);
+  --shadow-inset: inset 3px 3px 7px rgb(182 181 152 / 0.6), inset -3px -3px 7px rgb(255 255 255 / 0.95);
+  --shadow-inset-sm: inset 2px 2px 4px rgb(182 181 152 / 0.55), inset -2px -2px 4px rgb(255 255 255 / 0.9);
   /* Raised accent and danger buttons. */
-  --shadow-accent: 5px 5px 12px rgb(15 118 110 / 0.32), -5px -5px 12px rgb(255 255 255 / 0.9);
+  --shadow-accent: 5px 5px 12px rgb(22 71 52 / 0.32), -5px -5px 12px rgb(255 255 255 / 0.9);
   --shadow-danger: 5px 5px 12px rgb(180 35 35 / 0.28), -5px -5px 12px rgb(255 255 255 / 0.9);
 }
 
@@ -88,10 +89,10 @@ body {
 
 .table-scroll {
   background:
-    linear-gradient(to right, var(--color-neu) 30%, rgb(232 237 243 / 0)) left / 32px 100% no-repeat local,
-    linear-gradient(to left, var(--color-neu) 30%, rgb(232 237 243 / 0)) right / 32px 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, rgb(15 29 43 / 0.14), transparent) left / 12px 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, rgb(15 29 43 / 0.14), transparent) right / 12px 100% no-repeat scroll;
+    linear-gradient(to right, var(--color-neu) 30%, rgb(255 241 208 / 0)) left / 32px 100% no-repeat local,
+    linear-gradient(to left, var(--color-neu) 30%, rgb(255 241 208 / 0)) right / 32px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(22 71 52 / 0.14), transparent) left / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(22 71 52 / 0.14), transparent) right / 12px 100% no-repeat scroll;
 }
 
 @keyframes drawer-in {
@@ -278,14 +279,14 @@ table {
 .auth {
   color-scheme: dark;
   color: #fff;
-  background: #04100e;
+  background: #164734;
   --color-accent: #5df2a3;
   --color-accent-hover: #7bf7b6;
   --color-accent-soft: rgb(93 242 163 / 0.14);
   --color-accent-border: #5df2a3;
   --color-ink: #ffffff;
-  --color-ink-2: #b4c6c1;
-  --color-ink-3: #93a8a2;
+  --color-ink-2: #d7d0b3;
+  --color-ink-3: #b8bba4;
   --color-line-2: rgb(255 255 255 / 0.2);
   --color-neu: rgb(255 255 255 / 0.075);
   --color-surface-2: rgb(255 255 255 / 0.12);
@@ -307,32 +308,26 @@ table {
 .auth input:-webkit-autofill:focus {
   -webkit-text-fill-color: #fff;
   caret-color: #fff;
-  box-shadow: inset 0 0 0 100px #17231f;
+  box-shadow: inset 0 0 0 100px #11392a;
 }
-/* The turning 3D hair on a green glow. On phones it sits behind the top of the form. */
-.auth-hair {
-  height: 56vh;
-  touch-action: pan-y;
-  cursor: grab;
-  background: radial-gradient(90% 70% at 50% 45%, #12473c, #0a2a24 55%, #04100e);
-}
-.auth-hair:active { cursor: grabbing; }
+/* Flowing hair. On phones it sits behind the top of the form, on wide screens beside it. */
+.auth-hair { position: absolute; z-index: -10; inset: 0 0 auto; height: 56vh; overflow: hidden; pointer-events: none; }
 .auth-hair::after {
   content: "";
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgb(4 16 14 / 0.55), rgb(4 16 14 / 0.05) 11vh, rgb(4 16 14 / 0.78) 25vh, #04100e 48vh);
+  background: linear-gradient(180deg, rgb(22 71 52 / 0.55), rgb(22 71 52 / 0.05) 11vh, rgb(22 71 52 / 0.78) 25vh, #164734 48vh);
 }
 .auth-canvas { position: absolute; inset: 0; width: 100%; height: 100%; animation: auth-fade 700ms ease-out both; }
-.auth-still { position: absolute; right: 0; left: 0; top: 0; margin: 0 auto; height: 100%; object-fit: contain; mask-image: radial-gradient(closest-side, #000 60%, transparent); }
 @media (min-width: 1024px) {
   .auth-hair {
+    position: fixed;
+    inset: 0 0 0 var(--form-end);
     height: auto;
-    background: radial-gradient(60% 70% at 72% 45%, #12473c 0, #0a2a24 45%, #04100e 100%);
+    /* A long, slow fade, so no strand stops in a straight line beside the form. */
+    mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.04) 8%, rgb(0 0 0 / 0.16) 16%, rgb(0 0 0 / 0.42) 26%, rgb(0 0 0 / 0.74) 37%, #000 50%);
   }
-  .auth-hair::after { background: linear-gradient(0deg, #04100e, transparent 22%); }
-  .auth-still { left: auto; right: 4%; }
+  .auth-hair::after { content: none; }
 }
 @keyframes auth-fade { from { opacity: 0; } }
 @keyframes auth-in {
@@ -373,10 +368,12 @@ table {
   .day-block { animation: day-open 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both; transition: transform 180ms ease-out; }
   .money-bar { transform-origin: bottom; animation: bar-rise 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .pay-bar { animation: pay-bar 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .dose-bar { transform-origin: bottom; animation: bar-rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .quiet-gap { animation: auth-fade 500ms 450ms both; }
   .card-in { animation: card-in 550ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 }
 /* Same soft green-white behind the header and the cards, on the redesigned pages. */
-body:has([data-soft]) { --color-surface: #f1f5f4; background: #f1f5f4; }
+body:has([data-soft]) { --color-surface: #fff1d0; background: #fff1d0; }
 @keyframes panel-in { from { opacity: 0; transform: translateX(60px); } }
 @media (prefers-reduced-motion: no-preference) { .side-panel[open] { animation: panel-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1); } }
 
@@ -386,20 +383,20 @@ body:has([data-soft]) { --color-surface: #f1f5f4; background: #f1f5f4; }
    ═══════════════════════════════════════════════════════════════════════════ */
 @media screen {
   .soft-pages {
-    --color-ink: #0d2421;
-    --color-ink-2: #334d48;
-    --color-ink-3: #48605b;
-    --color-line: #dbe5e2;
-    --color-line-2: #b9d0ca;
+    --color-ink: #0c291d;
+    --color-ink-2: #164734;
+    --color-ink-3: #2f5242;
+    --color-line: #eddfbc;
+    --color-line-2: #d2c8a8;
     --color-neu: #ffffff;
     --color-surface: #ffffff;
-    --color-surface-2: #eaf0ee;
-    --color-surface-3: #f3f7f6;
-    --color-accent-soft: #e3f5ee;
-    --shadow-card: 0 0 0 1px #dbe5e2;
-    --shadow-raised-sm: inset 0 0 0 1px #b9d0ca;
-    --shadow-inset: inset 0 0 0 1px #a9bdb7;
-    --shadow-inset-sm: inset 0 0 0 1px #dbe5e2;
+    --color-surface-2: #faeccb;
+    --color-surface-3: #fff2d5;
+    --color-accent-soft: #f9ebca;
+    --shadow-card: 0 0 0 1px #eddfbc;
+    --shadow-raised-sm: inset 0 0 0 1px #d2c8a8;
+    --shadow-inset: inset 0 0 0 1px #b3b396;
+    --shadow-inset-sm: inset 0 0 0 1px #eddfbc;
     --shadow-accent: none;
     --shadow-danger: none;
   }
@@ -422,7 +419,7 @@ body:has([data-soft]) { --color-surface: #f1f5f4; background: #f1f5f4; }
 }
 /* Patient cards: the newest photo slides over the first one. */
 .photo-card { transition: transform 250ms ease-out, box-shadow 250ms ease-out; }
-.photo-card:is(:hover, :focus-visible) { box-shadow: 0 14px 30px rgb(11 43 38 / 0.14); }
+.photo-card:is(:hover, :focus-visible) { box-shadow: 0 14px 30px rgb(16 56 41 / 0.14); }
 .photo-now { clip-path: inset(0 100% 0 0); }
 .photo-line { left: 0; opacity: 0; }
 .photo-card:is(:hover, :focus-visible) .photo-now { clip-path: inset(0); }
@@ -444,7 +441,7 @@ body:has([data-soft]) { --color-surface: #f1f5f4; background: #f1f5f4; }
   .dose-pop { animation: dose-pop 350ms ease-out; }
 }
 /* On/off switch for a checkbox. */
-.soft-switch { appearance: none; flex: none; width: 54px; height: 32px; border-radius: 99px; background: #7d958e; padding: 3px; cursor: pointer; transition: background 200ms; }
+.soft-switch { appearance: none; flex: none; width: 54px; height: 32px; border-radius: 99px; background: #5a7b67; padding: 3px; cursor: pointer; transition: background 200ms; }
 .soft-switch::after { content: ""; display: block; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform 200ms; }
 .soft-switch:checked { background: var(--color-accent); }
 .soft-switch:checked::after { transform: translateX(22px); }
@@ -462,3 +459,7 @@ body:has([data-soft]) { --color-surface: #f1f5f4; background: #f1f5f4; }
 :is(.landing, .auth) { font-family: "Red Hat Text Variable", var(--font-sans); font-feature-settings: normal; }
 :is(.landing, .auth) :is(h1, h2) { font-family: "Red Hat Display Variable", var(--font-sans); font-weight: 800; letter-spacing: -0.03em; }
 :is(.landing, .auth) .brand-name { font-family: var(--font-sans); }
+
+/* Someone is waiting in a video call. */
+@keyframes call-pulse { 0% { box-shadow: 0 0 0 0 rgb(93 242 163 / 0.55); } 70%, 100% { box-shadow: 0 0 0 18px rgb(93 242 163 / 0); } }
+@media (prefers-reduced-motion: no-preference) { .call-pulse { animation: call-pulse 1.8s ease-out infinite; } }

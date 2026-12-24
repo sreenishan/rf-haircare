@@ -34,7 +34,7 @@ export function DayLine({ lanes, now }: { lanes: { label: string; events: DayEve
     <>
       <div className="hidden overflow-x-auto px-[20px] pb-[20px] md:block">
         <div className="relative grid grid-cols-[116px_1fr]" style={{ minWidth: 116 + hours.length * 84 }}>
-          <div aria-hidden className="col-start-2 flex pb-[8px] text-[13.5px] text-[#48605b]">
+          <div aria-hidden className="col-start-2 flex pb-[8px] text-[13.5px] text-[#2f5242]">
             {/* The hour under the red time label is hidden, so the two never overlap. */}
             {hours.map((h) => <span key={h} className={cn("flex-1", showNow && now > h * 60 - 15 && now < h * 60 + 42 && "invisible")}>{hour(h)}</span>)}
           </div>
@@ -42,10 +42,10 @@ export function DayLine({ lanes, now }: { lanes: { label: string; events: DayEve
             const { placed, rows } = rowsOf(lane.events.filter((e) => e.start !== null));
             return (
               <div key={lane.label} className="contents">
-                <div className="flex items-center border-t border-[#dbe5e2] pr-[10px] text-[14.5px] font-semibold">{lane.label}</div>
+                <div className="flex items-center border-t border-[#eddfbc] pr-[10px] text-[14.5px] font-semibold">{lane.label}</div>
                 <div
-                  className="relative border-t border-[#dbe5e2]"
-                  style={{ height: rows * 64 + 8, background: `repeating-linear-gradient(90deg,#dbe5e2 0 1px,transparent 1px calc(100%/${hours.length}))` }}
+                  className="relative border-t border-[#eddfbc]"
+                  style={{ height: rows * 64 + 8, background: `repeating-linear-gradient(90deg,#eddfbc 0 1px,transparent 1px calc(100%/${hours.length}))` }}
                 >
                   {placed.map(({ e, row }, i) => (
                     <Link
@@ -73,7 +73,7 @@ export function DayLine({ lanes, now }: { lanes: { label: string; events: DayEve
           )}
         </div>
         {untimed.length > 0 && (
-          <p className="mt-[14px] text-[14px] text-[#48605b]">
+          <p className="mt-[14px] text-[14px] text-[#2f5242]">
             No time set:{" "}
             {untimed.map((e, i) => (
               <span key={e.key}>
@@ -103,9 +103,9 @@ export function DayLine({ lanes, now }: { lanes: { label: string; events: DayEve
 }
 
 const BLOCK: Record<DayEvent["state"], string> = {
-  later: "bg-[#e3f5ee] text-[#0d2421] shadow-[inset_3px_0_0_#0f766e]",
-  here: "bg-[#0f766e] text-white",
-  done: "bg-[#edf1f0] text-[#48605b] shadow-[inset_3px_0_0_#a9bab5]",
+  later: "bg-[#f9ebca] text-[#0c291d] shadow-[inset_3px_0_0_#164734]",
+  here: "bg-[#164734] text-white",
+  done: "bg-[#fbedcc] text-[#2f5242] shadow-[inset_3px_0_0_#b0b194]",
   missed: "bg-[#fdeceb] text-[#8f1d1d] shadow-[inset_3px_0_0_#b42323]",
 };
 const NOTE: Partial<Record<DayEvent["state"], string>> = { here: "Waiting now", done: "Finished", missed: "Did not come" };

@@ -13,7 +13,7 @@ export function Picture({ photo, alt }: { photo: Photo; alt: string }) {
 }
 
 export function PhotoTag({ className, children }: { className: string; children: React.ReactNode }) {
-  return <span className={cn("pointer-events-none absolute bottom-[12px] rounded-[8px] bg-[#04100e]/85 px-[11px] py-[4px] text-[14px] font-semibold text-white transition-opacity duration-200", className)}>{children}</span>;
+  return <span className={cn("pointer-events-none absolute bottom-[12px] rounded-[8px] bg-[#164734]/85 px-[11px] py-[4px] text-[14px] font-semibold text-white transition-opacity duration-200", className)}>{children}</span>;
 }
 
 /** Two photos of the same area with a line to drag between them. Fills its parent, which sets the shape. */

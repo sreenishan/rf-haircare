@@ -63,7 +63,7 @@ function Tab({ href, active, children }: { href: string; active: boolean; childr
       href={href}
       className={cn(
         "flex h-[44px] items-center justify-center rounded-[10px] text-[15px] font-semibold",
-        active ? "bg-accent text-[#04201a]" : "text-ink-2 hover:text-ink"
+        active ? "bg-accent text-[#0b281c]" : "text-ink-2 hover:text-ink"
       )}
     >
       {children}

@@ -35,6 +35,12 @@ export type VisitInfo = {
   movedFrom?: string;
   /** The signed form is not recorded yet. */
   needsConsent: boolean;
+  /** A video call, and what it is called. */
+  video: boolean;
+  first: boolean;
+  kind: string;
+  /** Where the doctor opens the call. */
+  callHref?: string;
 };
 
 type Plan = { doctors: { id: number; name: string }[]; busy: Busy[]; now: Clock; day: string; back: string; canEnrol: boolean; ownDoctorId?: number };
@@ -111,23 +117,23 @@ export function VisitPanels({ visits, plan, children }: { visits: VisitInfo[]; p
         aria-labelledby="panel-title"
         onClose={close}
         onClick={(e) => e.target === e.currentTarget && close()}
-        className="side-panel m-0 ml-auto h-dvh max-h-none w-[min(460px,100vw)] max-w-none overflow-y-auto bg-[#fff] p-0 text-[15px] text-[#0d2421] backdrop:bg-[#04100e]/45"
+        className="side-panel m-0 ml-auto h-dvh max-h-none w-[min(460px,100vw)] max-w-none overflow-y-auto bg-[#fff] p-0 text-[15px] text-[#0c291d] backdrop:bg-[#061811]/55"
       >
         {view && (
           <div className="flex min-h-full flex-col px-[16px] py-[20px] sm:px-[24px]">
             <header className="mb-[16px] flex items-start justify-between gap-[12px]">
               <h2 id="panel-title" className="text-[24px] font-bold leading-[1.2] tracking-[-0.035em]">{title}</h2>
-              <button type="button" onClick={close} aria-label="Close" className="-mr-[10px] -mt-[8px] flex size-[44px] shrink-0 items-center justify-center rounded-[11px] hover:bg-[#e3f5ee]"><X size={22} /></button>
+              <button type="button" onClick={close} aria-label="Close" className="-mr-[10px] -mt-[8px] flex size-[44px] shrink-0 items-center justify-center rounded-[11px] hover:bg-[#f9ebca]"><X size={22} /></button>
             </header>
             {view.kind === "book" ? (
               <BookForm key={`${view.doctorId}-${view.start}`} plan={plan} start={view.start} doctorId={view.doctorId} onDone={close} />
             ) : !visit ? (
-              <p className="text-[#48605b]">This visit is no longer on this day.</p>
+              <p className="text-[#2f5242]">This visit is no longer on this day.</p>
             ) : view.kind === "visit" ? (
               <Details v={visit} plan={plan} onClose={close} />
             ) : view.kind === "decline" ? (
               <div className="grid gap-[10px]">
-                {visit.movedFrom && <p className="mb-[6px] text-[#48605b]">They gave up {visit.movedFrom} to ask for this. If you decline, they have no visit. You can choose another time for them instead.</p>}
+                {visit.movedFrom && <p className="mb-[6px] text-[#2f5242]">They gave up {visit.movedFrom} to ask for this. If you decline, they have no visit. You can choose another time for them instead.</p>}
                 <AnswerForm id={visit.id} back={plan.back} answer="decline" label="Decline" onSend={close} className={cn(softBtn, "h-[48px] bg-[#b42323] text-white hover:bg-[#8f1d1d]")}>
                   <TextField label="Message to the patient (optional)" name="note" maxLength={200} placeholder="The doctor is away that day" />
                 </AnswerForm>
@@ -156,6 +162,7 @@ function Details({ v, plan, onClose }: { v: VisitInfo; plan: Plan; onClose: () =
   const facts: [string, string | undefined][] = [
     ["When", `${dayLabel(v.date, plan.now.today)}, ${clockLabel(v.start)}`],
     ["Wants to move from", v.movedFrom],
+    ["Visit", v.kind],
     ["Length", `${v.minutes} minutes`],
     ["Doctor", v.doctor],
     ["Problem", v.concern],
@@ -173,7 +180,7 @@ function Details({ v, plan, onClose }: { v: VisitInfo; plan: Plan; onClose: () =
     <>
       <dl className="mb-[22px] grid grid-cols-[auto_1fr] gap-x-[20px] gap-y-[9px]">
         {facts.map(([k, x]) => x && (
-          <div key={k} className="contents"><dt className="text-[#48605b]">{k}</dt><dd className="min-w-0 break-words text-right font-semibold">{x}</dd></div>
+          <div key={k} className="contents"><dt className="text-[#2f5242]">{k}</dt><dd className="min-w-0 break-words text-right font-semibold">{x}</dd></div>
         ))}
       </dl>
       <div className="grid gap-[10px]">
@@ -186,27 +193,29 @@ function Details({ v, plan, onClose }: { v: VisitInfo; plan: Plan; onClose: () =
         )}
         {v.status === "booked" && (
           <>
-            {v.date <= plan.now.today && status("arrived", "Check in", softPrimary)}
+            {v.video ? v.callHref && <Link href={v.callHref} className={cn(softPrimary, big)}>Open the video call</Link> : v.date <= plan.now.today && status("arrived", "Check in", softPrimary)}
             <button type="button" onClick={() => open({ kind: "move", id: v.id })} className={cn(softQuiet, big)}>Move</button>
             {past && status("no_show", "Did not come", softQuiet)}
           </>
         )}
         {v.status === "arrived" && (
           <>
-            {plan.canEnrol && v.patientId ? (
+            {v.video ? (
+              v.callHref ? <Link href={v.callHref} className={cn(softPrimary, big)}>Open the video call</Link> : <p className="text-[14px] text-[#2f5242]">The doctor finishes this after the call.</p>
+            ) : plan.canEnrol && v.patientId ? (
               <form action={async (fd) => { onClose(); await startCare(fd); }} className="grid gap-[12px]">
                 <input type="hidden" name="appointmentId" value={v.id} />
                 <input type="hidden" name="back" value={plan.back} />
                 {v.needsConsent && (
-                  <label className="flex cursor-pointer items-start gap-[10px] rounded-[11px] bg-[#edf2f0] p-[13px]">
-                    <input type="checkbox" name="consentClinical" required className="mt-[2px] size-[18px] shrink-0 accent-[#0f766e]" />
+                  <label className="flex cursor-pointer items-start gap-[10px] rounded-[11px] bg-[#fceecd] p-[13px]">
+                    <input type="checkbox" name="consentClinical" required className="mt-[2px] size-[18px] shrink-0 accent-[#164734]" />
                     <span>The patient signed the consent form for their clinical record.</span>
                   </label>
                 )}
                 <Submit className={cn(softPrimary, big)}>Start care</Submit>
               </form>
-            ) : plan.canEnrol ? <Link href={`/patients/new?appointment=${v.id}`} className={cn(softPrimary, big)}>Add as patient</Link> : <p className="text-[14px] text-[#48605b]">A doctor or staff member adds them as a patient.</p>}
-            {status("booked", "Undo check in", softQuiet)}
+            ) : plan.canEnrol ? <Link href={`/patients/new?appointment=${v.id}`} className={cn(softPrimary, big)}>Add as patient</Link> : <p className="text-[14px] text-[#2f5242]">A doctor or staff member adds them as a patient.</p>}
+            {status("booked", v.video ? "Call did not happen yet" : "Undo check in", softQuiet)}
           </>
         )}
         {(v.status === "booked" || v.status === "arrived") && <button type="button" onClick={() => open({ kind: "cancel", id: v.id })} className={cn(softDanger, big)}>Cancel visit</button>}
@@ -223,9 +232,9 @@ function Details({ v, plan, onClose }: { v: VisitInfo; plan: Plan; onClose: () =
 }
 
 const label = "mb-[6px] block text-[14.5px] font-semibold";
-const input = "h-[46px] w-full rounded-[11px] border border-[#a9bdb7] bg-[#fff] px-[13px] text-[15px] outline-none focus:border-accent focus:ring-1 focus:ring-accent";
+const input = "h-[46px] w-full rounded-[11px] border border-[#b3b396] bg-[#fff] px-[13px] text-[15px] outline-none focus:border-accent focus:ring-1 focus:ring-accent";
 const chip = "h-[42px] rounded-[11px] px-[13px] text-[14.5px] font-semibold";
-const chipOf = (on: boolean, free = false) => cn(chip, on ? "bg-accent text-white" : free ? "bg-[#e3f5ee] text-[#0a5a48] hover:bg-[#c9ecdf]" : "bg-[#edf2f0] hover:bg-[#dfe8e5]");
+const chipOf = (on: boolean, free = false) => cn(chip, on ? "bg-accent text-white" : free ? "bg-[#f9ebca] text-[#123b2b] hover:bg-[#e7dab6]" : "bg-[#fceecd] hover:bg-[#f0e3c0]");
 
 function TextField({ label: text, ...props }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return <label className="mb-[16px] block"><span className={label}>{text}</span><input {...props} className={input} /></label>;
@@ -277,7 +286,7 @@ function useWhen(plan: Plan, first: { doctorId?: number; date: string; start?: n
         <legend className={label}>Day</legend>
         <div className="flex flex-wrap gap-[7px]">
           {days.map((d) => <button key={d} type="button" aria-pressed={w.date === d} onClick={() => set({ date: d })} className={chipOf(w.date === d)}>{dayLabel(d, plan.now.today)}</button>)}
-          <label className="flex items-center gap-[8px] text-[14px] text-[#48605b]">
+          <label className="flex items-center gap-[8px] text-[14px] text-[#2f5242]">
             Other day
             <input type="date" min={plan.now.today} max={isoDay(addDays(plan.now.today, 180))} value={w.date} onChange={(e) => e.target.value && set({ date: e.target.value })} className={cn(input, "h-[42px] w-[150px]", !days.includes(w.date) && "border-accent ring-1 ring-accent")} />
           </label>
@@ -285,16 +294,16 @@ function useWhen(plan: Plan, first: { doctorId?: number; date: string; start?: n
       </fieldset>
       <fieldset className="mb-[16px]">
         <legend className={label}>Time</legend>
-        <div className="mb-[10px] grid grid-cols-4 rounded-[11px] bg-[#edf2f0] p-[4px]">
+        <div className="mb-[10px] grid grid-cols-4 rounded-[11px] bg-[#fceecd] p-[4px]">
           {PARTS.map((x, i) => (
-            <button key={x.name} type="button" aria-pressed={!w.other && part === i} onClick={() => { setPart(i); if (w.other) set({ other: false }); }} className={cn("h-[38px] rounded-[8px] text-[14px] font-semibold", !w.other && part === i ? "bg-[#fff] text-accent shadow-[0_1px_4px_rgb(4_16_14/0.16)]" : "text-[#48605b] hover:text-accent")}>{x.name}</button>
+            <button key={x.name} type="button" aria-pressed={!w.other && part === i} onClick={() => { setPart(i); if (w.other) set({ other: false }); }} className={cn("h-[38px] rounded-[8px] text-[14px] font-semibold", !w.other && part === i ? "bg-[#fff] text-accent shadow-[0_1px_4px_rgb(22_71_52/0.16)]" : "text-[#2f5242] hover:text-accent")}>{x.name}</button>
           ))}
         </div>
         <div className="flex flex-wrap gap-[7px]">
           {!w.other && shown.map((t) => <button key={t} type="button" aria-pressed={!w.other && w.start === t} onClick={() => set({ start: t, other: false })} className={chipOf(!w.other && w.start === t, true)}>{clockLabel(t)}</button>)}
           <button type="button" aria-pressed={w.other} onClick={() => set({ other: true })} className={chipOf(w.other)}>Another time</button>
         </div>
-        {!w.other && shown.length === 0 && <p className="mt-[8px] text-[14px] text-[#48605b]">No free time in the {PARTS[part].name.toLowerCase()}. Try another part of the day.</p>}
+        {!w.other && shown.length === 0 && <p className="mt-[8px] text-[14px] text-[#2f5242]">No free time in the {PARTS[part].name.toLowerCase()}. Try another part of the day.</p>}
         {w.other && (
           <label className="mt-[10px] flex items-center gap-[10px] text-[14.5px]">
             Time

@@ -54,7 +54,7 @@ export function AuthButton({ children, className, ...p }: React.ButtonHTMLAttrib
     <button
       {...p}
       className={cn(
-        "flex h-[54px] w-full items-center justify-center gap-[8px] rounded-[14px] bg-accent text-[16.5px] font-semibold text-[#04201a] hover:bg-accent-hover active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+        "flex h-[54px] w-full items-center justify-center gap-[8px] rounded-[14px] bg-accent text-[16.5px] font-semibold text-[#0b281c] hover:bg-accent-hover active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         className
       )}
     >
@@ -85,7 +85,7 @@ export function TopLink({ href, children, icon: Icon }: { href: string; children
   return (
     <Link
       href={href}
-      className="absolute right-[20px] top-[20px] inline-flex h-[44px] items-center gap-[8px] rounded-[12px] border border-white/20 bg-[#04100e]/70 px-[14px] text-[14.5px] font-medium hover:text-accent sm:right-[40px] lg:right-[60px] lg:top-[36px]"
+      className="absolute right-[20px] top-[20px] inline-flex h-[44px] items-center gap-[8px] rounded-[12px] border border-white/20 bg-[#164734]/70 px-[14px] text-[14.5px] font-medium hover:text-accent sm:right-[40px] lg:right-[60px] lg:top-[36px]"
     >
       <Icon className="size-[16px] text-accent" aria-hidden />
       {children}

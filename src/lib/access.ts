@@ -11,6 +11,8 @@ export const NAV_BY_ROLE: Record<Exclude<Role, "patient">, NavItem[]> = {
   doctor: [
     { href: "/dashboard", label: "Dashboard", icon: "LayoutDashboard" },
     { href: "/appointments", label: "Appointments", icon: "CalendarPlus" },
+    { href: "/questions", label: "Patient Questions", icon: "MessageCircleQuestion" },
+    { href: "/followups", label: "Follow-ups", icon: "PhoneCall" },
     { href: "/patients", label: "Hair Patients", icon: "Users" },
     { href: "/reviews", label: "Review Scheduler", icon: "CalendarCheck" },
     { href: "/sessions", label: "Sessions", icon: "Syringe" },
@@ -18,6 +20,7 @@ export const NAV_BY_ROLE: Record<Exclude<Role, "patient">, NavItem[]> = {
   ],
   staff: [
     { href: "/appointments", label: "Appointments", icon: "CalendarPlus" },
+    { href: "/followups", label: "Follow-ups", icon: "PhoneCall" },
     { href: "/patients", label: "Hair Patients", icon: "Users" },
     { href: "/patients/referrals", label: "Skin Referrals", icon: "UserPlus" },
     { href: "/reviews", label: "Review Scheduler", icon: "CalendarCheck" },
@@ -27,6 +30,7 @@ export const NAV_BY_ROLE: Record<Exclude<Role, "patient">, NavItem[]> = {
   owner: [
     { href: "/dashboard", label: "Dashboard", icon: "LayoutDashboard" },
     { href: "/appointments", label: "Appointments", icon: "CalendarPlus" },
+    { href: "/followups", label: "Follow-ups", icon: "PhoneCall" },
     { href: "/patients", label: "Hair Patients", icon: "Users" },
     { href: "/reviews", label: "Review Scheduler", icon: "CalendarCheck" },
     { href: "/billing", label: "Packages & Billing", icon: "Receipt" },
@@ -64,6 +68,7 @@ export const CAN = {
   sessions: ["doctor", "staff"] as Role[],
   billing: ["staff", "owner"] as Role[],
   reviews: ["doctor", "staff"] as Role[],
+  followUps: ["doctor", "staff"] as Role[],
   consents: ["doctor", "staff"] as Role[],
   compliance: ["owner"] as Role[],
   export: ["doctor", "owner"] as Role[],

@@ -54,9 +54,9 @@ export default async function UsersPage() {
         <div className="flex flex-wrap items-center justify-between gap-x-[24px] gap-y-[16px] px-[15px] py-[18px] sm:px-[20px]">
           <div className="min-w-0 basis-[320px] grow">
             <h2 className="text-[18px] font-bold leading-[1.25] tracking-[-0.02em]">Clinic code</h2>
-            <p className="mt-[4px] max-w-[62ch] text-[15px] text-[#48605b]">Doctors and staff type this code when they sign up, and get in at once. Give it only to your own team: it opens patient records.</p>
+            <p className="mt-[4px] max-w-[62ch] text-[15px] text-[#2f5242]">Doctors and staff type this code when they sign up, and get in at once. Give it only to your own team: it opens patient records.</p>
           </div>
-          <p className="rounded-[12px] bg-[#e3f5ee] px-[18px] py-[9px] text-[24px] font-bold tabular-nums tracking-[0.06em]">{code}</p>
+          <p className="rounded-[12px] bg-[#f9ebca] px-[18px] py-[9px] text-[24px] font-bold tabular-nums tracking-[0.06em]">{code}</p>
           <div className="flex flex-wrap gap-[8px] max-sm:w-full max-sm:[&>button]:flex-1">
             <CopyCode code={code} />
             <SidePanel title="Make a new code?" note="Do this when someone leaves, or when a stranger may have seen the code." button="New code" className={softQuiet}>
@@ -78,14 +78,14 @@ export default async function UsersPage() {
             const others = doctors.filter((d) => d.id !== u.id);
             const mine = u.id === me.id;
             return (
-              <li key={u.id} className="border-t border-[#dbe5e2]">
+              <li key={u.id} className="border-t border-[#eddfbc]">
                 <SidePanel
                   title={u.name}
                   note={`Username ${u.username}. Last sign-in: ${last}.`}
-                  className="flex w-full items-center gap-[14px] px-[15px] py-[14px] text-left hover:bg-[#f3f7f6] sm:px-[20px]"
+                  className="flex w-full items-center gap-[14px] px-[15px] py-[14px] text-left hover:bg-[#fff2d5] sm:px-[20px]"
                   button={
                     <>
-                      <Initials name={u.name} className={u.active ? undefined : "bg-[#eaf0ee] text-[#48605b]"} />
+                      <Initials name={u.name} className={u.active ? undefined : "bg-[#faeccb] text-[#2f5242]"} />
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-x-[9px] gap-y-[4px] text-[15.5px] font-semibold">
                           {u.name}{mine && " (you)"}
@@ -93,10 +93,10 @@ export default async function UsersPage() {
                           {locked && <Badge tone="warn">Locked, wrong password too often</Badge>}
                           {m?.must_change_password && u.active && <Badge tone="info">Temporary password</Badge>}
                         </span>
-                        <span className="mt-[2px] block text-[14px] text-[#48605b]">{what(u.role, u.title)}{u.role === "doctor" && `. ${patients} ${patients === 1 ? "patient" : "patients"}`}</span>
+                        <span className="mt-[2px] block text-[14px] text-[#2f5242]">{what(u.role, u.title)}{u.role === "doctor" && `. ${patients} ${patients === 1 ? "patient" : "patients"}`}</span>
                       </span>
-                      <span className="shrink-0 text-[14px] text-[#48605b] max-md:hidden">Last sign-in: {last}</span>
-                      <ChevronRight className="size-[20px] shrink-0 text-[#48605b]" aria-hidden />
+                      <span className="shrink-0 text-[14px] text-[#2f5242] max-md:hidden">Last sign-in: {last}</span>
+                      <ChevronRight className="size-[20px] shrink-0 text-[#2f5242]" aria-hidden />
                     </>
                   }
                 >
@@ -108,7 +108,7 @@ export default async function UsersPage() {
                     <SoftField label="Mobile number" name="mobile" type="tel" defaultValue={m?.mobile ?? ""} maxLength={14} />
                   </SendForm>
                   {!mine && (
-                    <div className="mt-[24px] grid gap-[10px] border-t border-[#dbe5e2] pt-[22px]">
+                    <div className="mt-[24px] grid gap-[10px] border-t border-[#eddfbc] pt-[22px]">
                       {patients > 0 && others.length > 0 && (
                         <More label={`Move ${patients} ${patients === 1 ? "patient" : "patients"} to another doctor`}>
                           <SendForm action={reassignPatients} hidden={{ fromId: u.id }} submit="Move the patients">
@@ -150,7 +150,7 @@ function RolePick({ roles, value }: { roles: Role[]; value?: Role }) {
       <legend className="mb-[6px] text-[14.5px] font-semibold">Role</legend>
       <div className="flex flex-wrap gap-[7px]">
         {roles.map((r) => (
-          <label key={r} className="relative inline-flex h-[42px] cursor-pointer items-center rounded-[11px] border border-[#b9d0ca] px-[14px] text-[14.5px] font-semibold hover:bg-[#e3f5ee] has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
+          <label key={r} className="relative inline-flex h-[42px] cursor-pointer items-center rounded-[11px] border border-[#d2c8a8] px-[14px] text-[14.5px] font-semibold hover:bg-[#f9ebca] has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
             <input type="radio" name="role" value={r} defaultChecked={r === value} required className="absolute inset-0 cursor-pointer opacity-0" />
             {ROLE[r]}
           </label>
@@ -163,8 +163,8 @@ function RolePick({ roles, value }: { roles: Role[]; value?: Role }) {
 /** A button-like line that opens the step below it. */
 function More({ label, danger, children }: { label: string; danger?: boolean; children: React.ReactNode }) {
   return (
-    <details className="group rounded-[13px] border border-[#b9d0ca] open:pb-[16px]">
-      <summary className={cn("flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-[10px] rounded-[12px] px-[15px] py-[8px] text-[15px] font-semibold hover:bg-[#f3f7f6]", danger ? "text-[#b42323]" : "text-accent")}>
+    <details className="group rounded-[13px] border border-[#d2c8a8] open:pb-[16px]">
+      <summary className={cn("flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-[10px] rounded-[12px] px-[15px] py-[8px] text-[15px] font-semibold hover:bg-[#fff2d5]", danger ? "text-[#b42323]" : "text-accent")}>
         {label}<ChevronRight className="size-[18px] shrink-0 transition-transform group-open:rotate-90" aria-hidden />
       </summary>
       <div className="px-[15px] pt-[10px]">{children}</div>

@@ -1,6 +1,8 @@
 import "server-only";
 import { baselineStatus, needsRebooking, packagePaid, patientById } from "./hair";
-import { cancelAlerts, visitRequests } from "./first-visit";
+import { cancelAlerts, visitName, visitRequests } from "./first-visit";
+import { TOPIC, openQuestions } from "./questions";
+import { followUps } from "./followups";
 import { progressPair } from "./patient-care";
 import { toMinutes, type Busy } from "./slots";
 import type { Patient, Photo, Store, User } from "./types";
@@ -41,7 +43,7 @@ export function dayEvents(s: Store, user: Viewer | null, today = isoDay(), withC
       key: `a${a.id}`,
       kind: "visit",
       name: a.name,
-      detail: a.status === "requested" ? "Not accepted yet" : a.concern || "First visit",
+      detail: a.status === "requested" ? "Not accepted yet" : a.mode === "online" ? `${visitName(a)}${a.concern ? `: ${a.concern}` : ""}` : a.concern || "First visit",
       start: minutesOf(at),
       minutes: a.durationMin,
       state: a.status === "enrolled" ? "done" : a.status === "arrived" ? "here" : a.status === "no_show" || a.status === "cancelled" ? "missed" : "later",
@@ -134,7 +136,7 @@ function newHomePhotos(s: Store, p: Patient): Photo[] {
 
 export type Job = {
   key: string;
-  icon: "online" | "missed" | "camera" | "photos" | "money" | "demo" | "referral" | "privacy";
+  icon: "question" | "follow" | "online" | "missed" | "camera" | "photos" | "money" | "demo" | "referral" | "privacy";
   title: string;
   detail: string;
   action: string;
@@ -170,6 +172,17 @@ export function jobs(s: Store, user: Viewer, waiting: { demos: number }): Job[] 
       out.push({ key: "erasures", icon: "privacy", title: `${many(erasures, "patient", "patients")} asked to erase their data`, detail: "Waiting for your decision", action: "Review", href: "/compliance" });
     if (waiting.demos)
       out.push({ key: "demos", icon: "demo", title: `${many(waiting.demos, "clinic", "clinics")} asked for a demo`, detail: "Not contacted yet", action: "Open", href: "/demo-requests" });
+  }
+  if (user.role === "doctor")
+    for (const { x, p } of openQuestions(s, user))
+      out.push({ key: `q${x.id}`, icon: "question", title: `${p.name} asks: ${TOPIC[x.topic]}`, detail: x.photos.length ? `Sent ${many(x.photos.length, "photo", "photos")}` : "Sent without photos", action: "Answer", href: `/questions?open=${x.id}` });
+  const follow = followUps(s, user);
+  if (user.role === "doctor")
+    for (const x of follow.filter((f) => f.group === "doctor"))
+      out.push({ key: `f${x.p.id}`, icon: "follow", title: `${x.p.name}: ${x.title}`, detail: x.text, action: "Answer", href: `/followups?open=${x.p.id}` });
+  else {
+    const late = follow.filter((f) => f.late).length;
+    if (late) out.push({ key: "follow", icon: "follow", title: `${many(late, "follow-up has", "follow-ups have")} waited more than 2 days`, detail: "Patients who went quiet or missed a visit", action: "Open", href: "/followups?view=patients" });
   }
   for (const { r, p } of missedReviews(s, user))
     out.push({ key: `m${r.id}`, icon: "missed", title: `${p.name} missed the ${r.label}`, detail: `Was due ${ago(r.dueDate)}`, action: "Rebook", href: `/patients/${p.id}/reviews` });

@@ -21,14 +21,14 @@ export function AppTabBar({ name }: { name: string }) {
   const pathname = usePathname();
   const active = (href: string) =>
     href === "/app"
-      ? pathname === "/app" || pathname.startsWith("/app/visit")
+      ? pathname === "/app" || pathname.startsWith("/app/visit") || pathname.startsWith("/app/ask")
       : href === "/app/more"
         ? MORE.some((m) => pathname.startsWith(m))
         : pathname.startsWith(href);
   return (
     <nav
       aria-label="App"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-[#dbe5e2] bg-[#fff] pb-[env(safe-area-inset-bottom)] lg:inset-y-0 lg:right-auto lg:flex lg:w-[236px] lg:flex-col lg:border-0 lg:bg-[linear-gradient(180deg,#04100e,#0b2b26)] lg:pb-0 lg:text-[#cfe0db]"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-[#eddfbc] bg-[#fff] pb-[env(safe-area-inset-bottom)] lg:inset-y-0 lg:right-auto lg:flex lg:w-[236px] lg:flex-col lg:border-0 lg:bg-[linear-gradient(180deg,#164734,#103829)] lg:pb-0 lg:text-[#f1e6c6]"
     >
       <AppBrand className="hidden h-[76px] shrink-0 px-[20px] lg:flex" />
       <ul className="mx-auto grid max-w-[640px] grid-cols-5 gap-[4px] p-[6px] lg:mx-0 lg:flex lg:flex-1 lg:flex-col lg:px-[12px] lg:py-[16px]">
@@ -42,7 +42,7 @@ export function AppTabBar({ name }: { name: string }) {
                 aria-current={on ? "page" : undefined}
                 className={cn(
                   "flex h-[56px] flex-col items-center justify-center gap-[3px] rounded-[12px] text-[13px] font-semibold lg:h-[46px] lg:flex-row lg:justify-start lg:gap-[12px] lg:px-[12px] lg:text-[15px] lg:focus-visible:outline-[#5df2a3]",
-                  on ? "bg-[#e3f5ee] text-accent lg:bg-[#5df2a3] lg:text-[#04201a]" : "text-[#48605b] lg:text-[#cfe0db] lg:hover:bg-white/10 lg:hover:text-white"
+                  on ? "bg-[#f9ebca] text-accent lg:bg-[#5df2a3] lg:text-[#0b281c]" : "text-[#2f5242] lg:text-[#f1e6c6] lg:hover:bg-white/10 lg:hover:text-white"
                 )}
               >
                 <Icon size={21} strokeWidth={1.9} aria-hidden />
@@ -52,7 +52,7 @@ export function AppTabBar({ name }: { name: string }) {
           );
         })}
       </ul>
-      <p className="hidden truncate px-[24px] py-[20px] text-[14px] text-[#9db5af] lg:block">{name}</p>
+      <p className="hidden truncate px-[24px] py-[20px] text-[14px] text-[#bcbba0] lg:block">{name}</p>
     </nav>
   );
 }

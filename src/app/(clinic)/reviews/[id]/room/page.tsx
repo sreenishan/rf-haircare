@@ -11,7 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
 import { PhotoFrame } from "@/components/photo-frame";
-import { VideoPreview } from "@/components/video-preview";
+import { CallRoom } from "@/components/call/call-room";
+import { SentPhotos } from "@/components/questions/sent-photos";
 import { ErrorBanner, Notice } from "@/components/form-bits";
 import { hmLabel } from "@/lib/slots";
 import { cn, fmtDate } from "@/lib/utils";
@@ -48,9 +49,8 @@ export default async function ReviewRoom({ params, searchParams }: { params: Pro
       <ErrorBanner message={error} />
       <div className="grid grid-cols-12 gap-[20px]">
         <div className="col-span-12 space-y-[20px] xl:col-span-7">
-          <Panel title="Video">
-            <VideoPreview label={user.name} otherParty={`${p.name} joins from the RF Health app`} />
-          </Panel>
+          {user.role === "doctor" && r.status === "scheduled" && <CallRoom room={`r${r.id}`} side="doctor" other={p.name} canJoin={r.mode === "online"} closedText="Change this review to Online to call the patient." />}
+          <SentPhotos s={s} patientId={p.id} name={p.name} />
           <Panel title={`Photos side by side: ${VIEW_LABEL[view]}`} actions={<Link href={`/patients/${p.id}/photos/compare?view=${view}`} className="text-[13px] font-medium text-accent hover:underline">Full comparison</Link>}>
             {before && latest ? (
               <div className="grid gap-[12px] sm:grid-cols-2">
@@ -78,8 +78,8 @@ export default async function ReviewRoom({ params, searchParams }: { params: Pro
                   <input type="hidden" name="reviewId" value={r.id} />
                   <input type="hidden" name="back" value={back} />
                   <input type="hidden" name="status" value="attended" />
-                  <label className="flex items-start gap-[8px] text-[13px]"><input type="checkbox" name="identity" required className="mt-[3px] accent-[#0f766e]" /> Patient identity confirmed (name, age and registered mobile)</label>
-                  <label className="flex items-start gap-[8px] text-[13px]"><input type="checkbox" name="teleConsent" required className="mt-[3px] accent-[#0f766e]" /> Patient consented to this teleconsultation</label>
+                  <label className="flex items-start gap-[8px] text-[13px]"><input type="checkbox" name="identity" required className="mt-[3px] accent-[#164734]" /> Patient identity confirmed (name, age and registered mobile)</label>
+                  <label className="flex items-start gap-[8px] text-[13px]"><input type="checkbox" name="teleConsent" required className="mt-[3px] accent-[#164734]" /> Patient consented to this teleconsultation</label>
                   <Textarea name="outcome" required minLength={5} placeholder="What you saw, what you advised, any change to the plan" aria-label="Outcome" />
                   <Button type="submit" className="w-full">Save outcome and close</Button>
                 </form>

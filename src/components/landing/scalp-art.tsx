@@ -28,7 +28,7 @@ export function ScalpArt({ stage }: { stage: "before" | "after" }) {
   const before = stage === "before";
   const visible = STRANDS.filter((s) => !before || s.r > 0.62 || s.keep < s.r * 0.55);
   return (
-    <svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMid meet" className="h-full w-full bg-[#d3dfe3]" aria-hidden>
+    <svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMid meet" className="h-full w-full bg-[#e8dbb7]" aria-hidden>
       <defs>
         <radialGradient id={`hair-${stage}`}>
           <stop offset={before ? "0.22" : "0"} stopColor="#3a271e" stopOpacity={before ? 0.05 : 0.72} />
@@ -36,7 +36,7 @@ export function ScalpArt({ stage }: { stage: "before" | "after" }) {
           <stop offset="1" stopColor="#2b1d17" />
         </radialGradient>
       </defs>
-      <rect width="400" height="360" fill="#d3dfe3" />
+      <rect width="400" height="360" fill="#e8dbb7" />
       <path d="M186 44 Q200 14 214 44Z" fill="#c99373" />
       <ellipse cx="72" cy="196" rx="14" ry="28" fill="#c99373" />
       <ellipse cx="328" cy="196" rx="14" ry="28" fill="#c99373" />

@@ -169,7 +169,7 @@ export function RegimenBuilder({
         <div className="flex flex-wrap gap-[8px]">
           {tests.map((t) => (
             <label key={t} className="inline-flex cursor-pointer items-center gap-[8px] rounded-[10px] bg-surface px-[10px] py-[6px] text-[13px] text-ink-2 shadow-[var(--shadow-raised-sm)] has-[:checked]:text-accent has-[:checked]:shadow-[var(--shadow-inset-sm)]">
-              <input type="checkbox" name="labs" value={t} checked={labs.includes(t)} onChange={(e) => setLabs(e.target.checked ? [...labs, t] : labs.filter((x) => x !== t))} className="accent-[#0f766e]" />
+              <input type="checkbox" name="labs" value={t} checked={labs.includes(t)} onChange={(e) => setLabs(e.target.checked ? [...labs, t] : labs.filter((x) => x !== t))} className="accent-[#164734]" />
               {t}
             </label>
           ))}

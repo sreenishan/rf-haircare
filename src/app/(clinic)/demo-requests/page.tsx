@@ -41,17 +41,17 @@ function List({ rows }: { rows: Row[] }) {
   return (
     <ul>
       {rows.map((r) => (
-        <li key={r.id} className="flex flex-wrap items-center gap-x-[14px] gap-y-[12px] border-t border-[#dbe5e2] px-[15px] py-[14px] sm:px-[20px]">
+        <li key={r.id} className="flex flex-wrap items-center gap-x-[14px] gap-y-[12px] border-t border-[#eddfbc] px-[15px] py-[14px] sm:px-[20px]">
           <Initials name={r.clinic} className="self-start" />
           <div className="min-w-0 flex-1 basis-[60%] sm:basis-0">
             <p className="text-[15.5px] font-semibold [overflow-wrap:anywhere]">{r.clinic}</p>
-            <p className="text-[14px] text-[#48605b] [overflow-wrap:anywhere]">{r.name}{r.city && `, ${r.city}`}</p>
+            <p className="text-[14px] text-[#2f5242] [overflow-wrap:anywhere]">{r.name}{r.city && `, ${r.city}`}</p>
             <p className="mt-[4px] flex flex-wrap gap-x-[16px] text-[15px] font-semibold text-accent [overflow-wrap:anywhere]">
               <a href={`tel:+91${r.mobile}`} className="hover:underline">{r.mobile}</a>
               {r.email && <a href={`mailto:${r.email}`} className="hover:underline">{r.email}</a>}
             </p>
             {r.message && <p className="mt-[6px] whitespace-pre-line text-[15px] [overflow-wrap:anywhere]">{r.message}</p>}
-            <p className="mt-[4px] text-[14px] text-[#48605b]">Asked {fmtDateTime(r.created_at.toISOString())}{r.contacted_at && `, contacted ${fmtDateTime(r.contacted_at.toISOString())}`}</p>
+            <p className="mt-[4px] text-[14px] text-[#2f5242]">Asked {fmtDateTime(r.created_at.toISOString())}{r.contacted_at && `, contacted ${fmtDateTime(r.contacted_at.toISOString())}`}</p>
           </div>
           <form action={setDemoContacted} className="max-sm:w-full">
             <input type="hidden" name="requestId" value={r.id} />

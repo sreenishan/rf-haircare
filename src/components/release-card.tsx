@@ -8,7 +8,7 @@ export function ReleaseCard({ title, release, before, after, doctor }: { title: 
   return (
     <Card>
       <CardTitle>{title}</CardTitle>
-      <div className="relative aspect-[4/3] select-none overflow-hidden rounded-[14px] bg-[#04100e]">
+      <div className="relative aspect-[4/3] select-none overflow-hidden rounded-[14px] bg-[#164734]">
         <PhotoSlider first={before} after={after} firstLabel={fmtDate(before.takenAt)} afterLabel={fmtDate(after.takenAt)} />
       </div>
       <p className="mt-[14px] text-[16px] leading-[1.5]">&ldquo;{release.note}&rdquo;</p>

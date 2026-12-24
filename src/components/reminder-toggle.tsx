@@ -66,7 +66,7 @@ export function ReminderToggle({ times }: { times: { time: string; label: string
           <p id="reminders" className="text-[15.5px] font-semibold">Reminders</p>
           <p className="text-[14px] text-ink-3">On this phone, while the app is open</p>
         </div>
-        <button type="button" role="switch" aria-checked={on} aria-labelledby="reminders" onClick={toggle} className={cn("h-[32px] w-[54px] shrink-0 rounded-full p-[3px] transition-colors duration-200", on ? "bg-accent" : "bg-[#8ba39c]")}>
+        <button type="button" role="switch" aria-checked={on} aria-labelledby="reminders" onClick={toggle} className={cn("h-[32px] w-[54px] shrink-0 rounded-full p-[3px] transition-colors duration-200", on ? "bg-accent" : "bg-[#788e77]")}>
           <span className={cn("block size-[26px] rounded-full bg-[#fff] transition-transform duration-200", on && "translate-x-[22px]")} />
         </button>
       </div>

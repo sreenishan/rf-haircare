@@ -100,7 +100,7 @@ const SPECS: Record<TableName | "packagePayments", Spec> = {
   },
   appointments: {
     table: "appointments",
-    cols: cols("id:int name phone age:int sex city concern doctorId:int scheduledAt:ts durationMin:int status patientId:int notes bookedBy bookedAt:ts arrivedAt:ts closedNote movedFrom:ts cancelAlertAt:ts"),
+    cols: cols("id:int name phone age:int sex city concern doctorId:int scheduledAt:ts durationMin:int status patientId:int notes bookedBy bookedAt:ts arrivedAt:ts closedNote movedFrom:ts cancelAlertAt:ts mode purpose"),
     pk: ["id"],
     order: "scheduled_at, id",
   },
@@ -122,6 +122,14 @@ const SPECS: Record<TableName | "packagePayments", Spec> = {
     pk: ["id"],
     order: "id",
   },
+  followUps: { table: "follow_ups", cols: cols("id:int patientId:int at:ts byId:int by=by_name result cause note nextAt:ts"), pk: ["id"], order: "at, id" },
+  questions: {
+    table: "patient_questions",
+    cols: cols("id:int patientId:int topic body photos:json askedAt:ts answer nextStep answeredBy answeredById:int answeredAt:ts seenAt:ts"),
+    pk: ["id"],
+    order: "asked_at, id",
+  },
+  hairChecks: { table: "hair_checks", cols: cols("id:int patientId:int at:ts feeling note"), pk: ["id"], order: "at, id" },
   consents: { table: "consents", cols: cols("id:int patientId:int purpose grantedAt:ts revokedAt:ts recordedBy method"), pk: ["id"], order: "id" },
   exportLog: { table: "export_log", cols: cols("id:int patientId:int what purpose by=by_name at:ts=logged_at"), pk: ["id"], order: "id DESC" },
   erasureRequests: {
@@ -166,6 +174,9 @@ const ORDER: (TableName | "packagePayments")[] = [
   "treatmentSessions",
   "reviews",
   "releases",
+  "followUps",
+  "hairChecks",
+  "questions",
   "consents",
   "exportLog",
   "erasureRequests",

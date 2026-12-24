@@ -31,7 +31,7 @@ export function RecordTabs({ patientId }: { patientId: number }) {
 
   return (
     <nav aria-label="Patient record" className="-mx-[16px] my-[18px] sm:mx-0">
-      <ul ref={list} className="relative flex gap-[2px] overflow-x-auto border-b border-[#cfdcd8] px-[16px] sm:px-0">
+      <ul ref={list} className="relative flex gap-[2px] overflow-x-auto border-b border-[#e2d6b3] px-[16px] sm:px-0">
         {TABS.map((t) => {
           const active = current === t.seg;
           return (
@@ -39,7 +39,7 @@ export function RecordTabs({ patientId }: { patientId: number }) {
               <Link
                 href={t.seg ? `${base}/${t.seg}` : base}
                 aria-current={active ? "page" : undefined}
-                className={cn("relative block whitespace-nowrap px-[13px] pb-[13px] pt-[11px] text-[14.5px] font-semibold", active ? "text-accent after:absolute after:inset-x-[10px] after:bottom-0 after:h-[3px] after:rounded-full after:bg-accent" : "text-[#48605b] hover:text-[#0d2421]")}
+                className={cn("relative block whitespace-nowrap px-[13px] pb-[13px] pt-[11px] text-[14.5px] font-semibold", active ? "text-accent after:absolute after:inset-x-[10px] after:bottom-0 after:h-[3px] after:rounded-full after:bg-accent" : "text-[#2f5242] hover:text-[#0c291d]")}
               >
                 {t.label}
               </Link>

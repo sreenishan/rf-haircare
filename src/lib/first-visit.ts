@@ -1,7 +1,7 @@
 import type { Appointment, Patient, Store, User } from "./types";
 import { hasConsent } from "./hair";
 
-/** First visits that patients book themselves in the patient app. */
+/** First visits and video calls that patients book themselves in the patient app. */
 
 /** `bookedBy` of a visit the patient chose themselves. */
 export const ONLINE = "Patient app";
@@ -12,6 +12,9 @@ export const VISIT_MINUTES = 30;
 export const CANCELLED_BY_PATIENT = "Cancelled by the patient in the app";
 /** Starts the closing note of a request the clinic said no to; the rest is their message to the patient. */
 export const NOT_ACCEPTED = "Not accepted";
+
+/** "First visit", "First visit on video" or "Video call". */
+export const visitName = (a: Pick<Appointment, "mode" | "purpose">) => (a.purpose === "video" ? "Video call" : a.mode === "online" ? "First visit on video" : "First visit");
 
 /** Signed up in the app and not seen by the clinic yet. */
 export function needsFirstVisit(s: Store, p: Patient): boolean {
@@ -36,13 +39,15 @@ export function openVisit(s: Store, patientId: number, now = Date.now()): Appoin
 }
 
 /** The clinic said no, cancelled, or never answered, and the patient has nothing booked since. */
-export function lostVisit(s: Store, patientId: number, now = Date.now()): { title: string; message?: string } | undefined {
+export function lostVisit(s: Store, patientId: number, now = Date.now()): { title: string; message?: string; /** In the last two weeks: worth saying to someone in treatment. */ recent: boolean } | undefined {
   const last = s.appointments.filter((a) => a.patientId === patientId).sort((a, b) => b.bookedAt.localeCompare(a.bookedAt))[0];
   if (!last) return undefined;
-  if (last.status === "requested" && new Date(last.scheduledAt).getTime() <= now) return { title: "The clinic did not confirm your visit in time" };
+  const what = last.purpose === "video" ? "video call" : "visit";
+  const recent = now - new Date(last.bookedAt).getTime() < 14 * 86_400_000;
+  if (last.status === "requested" && new Date(last.scheduledAt).getTime() <= now) return { title: `The clinic did not confirm your ${what} in time`, recent };
   if (last.status !== "cancelled" || last.closedNote === CANCELLED_BY_PATIENT) return undefined;
-  if (last.closedNote?.startsWith(NOT_ACCEPTED)) return { title: "The clinic could not take the time you chose", message: last.closedNote.slice(NOT_ACCEPTED.length + 2) || undefined };
-  return { title: "The clinic cancelled your visit" };
+  if (last.closedNote?.startsWith(NOT_ACCEPTED)) return { title: "The clinic could not take the time you chose", message: last.closedNote.slice(NOT_ACCEPTED.length + 2) || undefined, recent };
+  return { title: `The clinic cancelled your ${what}`, recent };
 }
 
 type Viewer = Pick<User, "id" | "role">;

@@ -98,6 +98,8 @@ export async function bookAppointment(_prev: Result, fd: FormData): Promise<Resu
       durationMin: slot.minutes,
       status: "booked",
       notes,
+      mode: "in_clinic",
+      purpose: "first",
       bookedBy: user.name,
       bookedAt: new Date().toISOString(),
     });
@@ -238,10 +240,12 @@ export async function startCare(fd: FormData) {
   const result = await tx((s): { error: string } | { name: string; patientId: number } => {
     const a = s.appointments.find((x) => x.id === id);
     const p = a && s.patients.find((x) => x.id === a.patientId && x.status !== "erased");
-    if (!a || !p || a.status !== "arrived") return { error: "That visit has already changed. Refresh the page." };
+    if (!a || !p || a.purpose !== "first" || (a.status !== "arrived" && !(a.mode === "online" && a.status === "booked"))) return { error: "That visit has already changed. Refresh the page." };
+    if (a.mode === "online" && (user.role !== "doctor" || fd.get("identity") !== "on" || fd.get("teleConsent") !== "on")) return { error: "After a video call, the doctor confirms who the patient is and that they agreed to the call." };
     const now = new Date();
     if (consentMissing(s, a)) {
       if (!signed) return { error: "Record the patient's signed consent before starting care." };
+      if (a.mode === "online") return { error: "The patient has withdrawn their consent in the app. Speak to them before starting care." };
       s.consents.push({ id: nextId(s, "consents"), patientId: p.id, purpose: "clinical_record", grantedAt: now.toISOString(), recordedBy: user.name, method: "in_clinic_signed" });
     }
     a.status = "enrolled";
@@ -259,6 +263,27 @@ export async function startCare(fd: FormData) {
   revalidatePath("/patients");
   await flash(`Care started for ${result.name}. Their reviews are booked.`);
   redirect(`/patients/${result.patientId}`);
+}
+
+/** Ends a video call with someone who is already a patient. The doctor's note goes into the record. */
+export async function finishVideoCall(fd: FormData) {
+  const user = await authorize(CAN.clinicalWrite);
+  const id = Number(str(fd, "appointmentId"));
+  const back = `/appointments/${id}/room`;
+  const note = str(fd, "outcome").slice(0, 1000);
+  if (fd.get("identity") !== "on" || fd.get("teleConsent") !== "on") fail(back, "Confirm who the patient is, and that they agreed to the video call.");
+  if (note.length < 5) fail(back, "Write what you saw and advised.");
+  const patientId = await tx((s) => {
+    const a = s.appointments.find((x) => x.id === id && x.purpose === "video" && (x.status === "arrived" || x.status === "booked"));
+    if (!a?.patientId) return undefined;
+    Object.assign(a, { status: "enrolled", closedNote: note, doctorId: user.id, arrivedAt: a.arrivedAt ?? new Date().toISOString() });
+    audit(s, { by: user.name, action: "Video call finished", patientId: a.patientId, detail: fmtDateTime(a.scheduledAt) });
+    return a.patientId;
+  });
+  if (!patientId) fail(back, "This call was already finished or changed.");
+  revalidatePath("/", "layout");
+  await flash("Your note is saved in the record.");
+  redirect(`/patients/${patientId}`);
 }
 
 /** Tells the front desk, while they type, that a mobile number is already on a patient record. */

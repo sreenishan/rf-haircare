@@ -17,7 +17,7 @@ export function SessionActions({ session, back, consentLabel }: { session: Treat
             <input type="hidden" name="sessionId" value={session.id} />
             <input type="hidden" name="back" value={back} />
             <label className="flex items-start gap-[8px] text-[13px] text-ink">
-              <input type="checkbox" name="consent" required className="mt-[3px] accent-[#0f766e]" />
+              <input type="checkbox" name="consent" required className="mt-[3px] accent-[#164734]" />
               {consentLabel}
             </label>
             <Textarea name="notes" required minLength={5} placeholder="Volume, technique, areas treated, tolerance" aria-label="Session note" />

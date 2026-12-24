@@ -21,7 +21,7 @@ const AREAS: { name: string; d: string }[] = [
   { name: "Bald patches", d: "M150 610a66 58 0 1 0 132 0a66 58 0 1 0-132 0ZM570 668a52 46 0 1 0 104 0a52 46 0 1 0-104 0Z" },
 ];
 
-const box = "block w-full rounded-[12px] border bg-white px-[14px] py-[12px] text-[16px] text-ink placeholder:text-[#5f7671]";
+const box = "block w-full rounded-[12px] border bg-white px-[14px] py-[12px] text-[16px] text-ink placeholder:text-[#4e6254]";
 
 /** The patient's questions: tap the head for where, chips for the rest. The server checks the answers again. */
 export function QuestionForm({ initial, sex }: { initial?: IntakeAnswers; sex: Sex }) {
@@ -107,7 +107,7 @@ export function QuestionForm({ initial, sex }: { initial?: IntakeAnswers; sex: S
         </div>
       </div>
 
-      <div className="sticky bottom-[calc(68px+env(safe-area-inset-bottom))] z-10 -mx-[16px] mt-[16px] flex items-center justify-between gap-[16px] border-t border-[#dbe5e2] bg-[#fff] px-[16px] py-[12px] lg:bottom-0 lg:-mx-[36px] lg:-mb-[48px] lg:mt-[4px] lg:px-[36px]">
+      <div className="sticky bottom-[calc(68px+env(safe-area-inset-bottom))] z-10 -mx-[16px] mt-[16px] flex items-center justify-between gap-[16px] border-t border-[#eddfbc] bg-[#fff] px-[16px] py-[12px] lg:bottom-0 lg:-mx-[36px] lg:-mb-[48px] lg:mt-[4px] lg:px-[36px]">
         <p role="status" className="text-[15px] leading-[1.35]">
           {state.error ? <span className="font-semibold text-critical">{state.error}</span> : left.length ? <><b className="font-semibold">{left.length} needed</b> <span className="text-ink-3">{left.length > 1 ? "answers" : "answer"} left (marked *)</span></> : <b className="font-semibold">Ready to send</b>}
         </p>
@@ -119,7 +119,7 @@ export function QuestionForm({ initial, sex }: { initial?: IntakeAnswers; sex: S
 
 function Section({ title, className, children }: { title: string; className?: string; children: React.ReactNode }) {
   return (
-    <section className={cn("mb-[14px] break-inside-avoid rounded-[18px] border border-[#dbe5e2] bg-[#fff] p-[18px] last:mb-0 lg:mb-[20px] lg:p-[22px]", className)}>
+    <section className={cn("mb-[14px] break-inside-avoid rounded-[18px] border border-[#eddfbc] bg-[#fff] p-[18px] last:mb-0 lg:mb-[20px] lg:p-[22px]", className)}>
       <h2 className="mb-[16px] text-[19px] font-bold leading-[1.3] tracking-[-0.02em]">{title}</h2>
       <div className="space-y-[20px]">{children}</div>
     </section>
@@ -142,8 +142,8 @@ function Missing({ id, children }: { id?: string; children: React.ReactNode }) {
 
 function Chip({ children, ...input }: { children: React.ReactNode } & React.ComponentProps<"input">) {
   return (
-    <label className="inline-flex min-h-[46px] cursor-pointer items-center gap-[10px] rounded-[12px] border border-line-2 bg-white px-[13px] py-[7px] text-left text-[15.5px] font-medium leading-[1.3] hover:bg-[#f4faf8] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
-      <input {...input} className="size-[19px] shrink-0 accent-[#0f766e] outline-none" />
+    <label className="inline-flex min-h-[46px] cursor-pointer items-center gap-[10px] rounded-[12px] border border-line-2 bg-white px-[13px] py-[7px] text-left text-[15.5px] font-medium leading-[1.3] hover:bg-[#fff5dc] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
+      <input {...input} className="size-[19px] shrink-0 accent-[#164734] outline-none" />
       {children}
     </label>
   );

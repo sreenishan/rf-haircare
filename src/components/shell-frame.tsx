@@ -46,7 +46,7 @@ export function ShellFrame({
   const active = activeHref(nav, pathname);
 
   const sidebar = (
-    <div className="flex h-full flex-col bg-[linear-gradient(180deg,#04100e,#0b2b26)] text-[#cfe0db] [&_a:focus-visible]:outline-[#5df2a3]">
+    <div className="flex h-full flex-col bg-[linear-gradient(180deg,#164734,#103829)] text-[#f1e6c6] [&_a:focus-visible]:outline-[#5df2a3]">
       <div className="flex h-[76px] shrink-0 items-center gap-[11px] px-[20px]">
         <Image src="/brand/rf-logo.png" alt="" width={40} height={40} className="rounded-[7px]" />
         <div className="leading-tight">
@@ -55,7 +55,7 @@ export function ShellFrame({
         </div>
       </div>
       <nav aria-label="Main" className="flex-1 overflow-y-auto px-[12px] py-[16px]">
-        <p className="mb-[8px] px-[12px] text-[13px] text-[#9db5af]">{roleLabel}</p>
+        <p className="mb-[8px] px-[12px] text-[13px] text-[#bcbba0]">{roleLabel}</p>
         <ul className="flex flex-col gap-[3px]">
           {nav.map((item) => {
             const Icon = navIcon(item.icon);
@@ -68,14 +68,14 @@ export function ShellFrame({
                   className={cn(
                     "relative flex h-[44px] items-center gap-[10px] whitespace-nowrap rounded-[11px] px-[12px] text-[14.5px]",
                     isActive
-                      ? "bg-[#5df2a3] font-semibold text-[#04201a]"
+                      ? "bg-[#5df2a3] font-semibold text-[#0b281c]"
                       : "font-medium hover:bg-white/10 hover:text-white"
                   )}
                 >
                   <Icon size={19} strokeWidth={1.9} aria-hidden />
                   {item.label}
                   {item.count && (
-                    <span className={cn("ml-auto min-w-[24px] rounded-full px-[7px] py-[1px] text-center text-[13px] font-bold", isActive ? "bg-[#04201a]/15" : "bg-white/15 text-white")}>
+                    <span className={cn("ml-auto min-w-[24px] rounded-full px-[7px] py-[1px] text-center text-[13px] font-bold", isActive ? "bg-[#144331]/15" : "bg-white/15 text-white")}>
                       {item.count}<span className="sr-only"> waiting</span>
                     </span>
                   )}
@@ -85,7 +85,7 @@ export function ShellFrame({
           })}
         </ul>
       </nav>
-      <div className="flex items-center gap-[8px] px-[20px] py-[16px] text-[13px] text-[#9db5af]">
+      <div className="flex items-center gap-[8px] px-[20px] py-[16px] text-[13px] text-[#bcbba0]">
         <Image src="/brand/rf-logo.png" alt="" width={16} height={16} className="rounded-[3px]" />
         A product of RF Health
       </div>
@@ -115,7 +115,7 @@ export function ShellFrame({
       <div className="lg:pl-[240px]">
         <header
           data-app-header
-          className="sticky top-0 z-20 flex h-[64px] items-center gap-[12px] bg-[#04100e] px-[16px] text-white sm:px-[24px] lg:bg-surface/85 lg:text-ink lg:backdrop-blur"
+          className="sticky top-0 z-20 flex h-[64px] items-center gap-[12px] bg-[#164734] px-[16px] text-white sm:px-[24px] lg:bg-surface/85 lg:text-ink lg:backdrop-blur"
         >
           <button
             aria-label="Open navigation"
@@ -124,22 +124,22 @@ export function ShellFrame({
           >
             <Menu size={20} />
           </button>
-          <div className="min-w-0 flex-1 truncate text-[14px] text-[#b4c6c1] lg:text-ink-3">
+          <div className="min-w-0 flex-1 truncate text-[14px] text-[#d7d0b3] lg:text-ink-3">
             <span className="font-semibold text-white lg:text-ink">{clinicName}</span>
             <span className="hidden sm:inline"> · Hair &amp; Scalp service</span>
           </div>
           <div className="flex items-center gap-[10px]">
-            <Link href="/account" aria-label="My account" className="flex size-[40px] items-center justify-center rounded-full bg-white/15 text-[13px] font-bold lg:bg-[#d5efe5] lg:text-[#0a5a48]">
+            <Link href="/account" aria-label="My account" className="flex size-[40px] items-center justify-center rounded-full bg-white/15 text-[13px] font-bold lg:bg-[#efe1bf] lg:text-[#123b2b]">
               {initials(user.name)}
             </Link>
             <Link href="/account" className="hidden text-right leading-tight hover:text-accent md:block" title="My account and password">
               <div className="text-[14px] font-semibold">{user.name}</div>
-              <div className="text-[13px] text-[#b4c6c1] lg:text-ink-3">{roleLabel}</div>
+              <div className="text-[13px] text-[#d7d0b3] lg:text-ink-3">{roleLabel}</div>
             </Link>
             <form action={signOut}>
               <button
                 type="submit"
-                className="flex h-[40px] items-center gap-[7px] rounded-[10px] border border-white/25 px-[12px] text-[14px] font-medium hover:bg-white/10 lg:border-[#b9d0ca] lg:hover:bg-[#e3f5ee]"
+                className="flex h-[40px] items-center gap-[7px] rounded-[10px] border border-white/25 px-[12px] text-[14px] font-medium hover:bg-white/10 lg:border-[#d2c8a8] lg:hover:bg-[#f9ebca]"
                 aria-label="Sign out"
               >
                 <LogOut size={17} aria-hidden />

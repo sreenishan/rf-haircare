@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "My account" };
 
 const USERNAME_CHANGE_LIMIT = 2;
-const line = "flex flex-wrap items-center justify-between gap-x-[14px] gap-y-[8px] border-t border-[#dbe5e2] px-[20px] py-[14px]";
+const line = "flex flex-wrap items-center justify-between gap-x-[14px] gap-y-[8px] border-t border-[#eddfbc] px-[20px] py-[14px]";
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ error?: string; edit?: string }> }) {
   const user = await requireUser();
@@ -30,7 +30,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <Initials name={user.name} className="size-[60px] text-[19px]" />
             <div className="min-w-0">
               <h2 className="text-[20px] font-bold leading-[1.25] tracking-[-0.02em]">{user.name}</h2>
-              <p className="text-[15px] text-[#48605b]">{ROLE_LABEL[user.role]}{user.title && !ROLE_LABEL[user.role].includes(user.title) && `, ${user.title}`}</p>
+              <p className="text-[15px] text-[#2f5242]">{ROLE_LABEL[user.role]}{user.title && !ROLE_LABEL[user.role].includes(user.title) && `, ${user.title}`}</p>
             </div>
           </div>
           {edit === "name" ? (
@@ -63,9 +63,9 @@ function Line({ label, value, href, note }: { label: string; value: string; href
   return (
     <div className={line}>
       <div className="min-w-0">
-        <p className="text-[14px] text-[#48605b]">{label}</p>
+        <p className="text-[14px] text-[#2f5242]">{label}</p>
         <p className="text-[15.5px] font-semibold [overflow-wrap:anywhere]">{value}</p>
-        {note && <p className="mt-[2px] text-[14px] text-[#48605b]">{note}</p>}
+        {note && <p className="mt-[2px] text-[14px] text-[#2f5242]">{note}</p>}
       </div>
       {href && <Link href={href} scroll={false} aria-label={`Change ${label.toLowerCase()}`} className={softQuiet}>Change</Link>}
     </div>

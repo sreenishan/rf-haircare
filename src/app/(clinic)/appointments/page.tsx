@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Video } from "lucide-react";
 import { db } from "@/lib/store";
 import { markCancelSeen } from "@/app/actions/appointments";
 import { requireUser } from "@/lib/auth";
 import { CAN } from "@/lib/access";
 import { busyTimes, dayEvents, type DayEvent } from "@/lib/day";
-import { CANCELLED_BY_PATIENT, ONLINE, cancelAlerts, consentMissing, visitRequests } from "@/lib/first-visit";
+import { CANCELLED_BY_PATIENT, ONLINE, cancelAlerts, consentMissing, visitName, visitRequests } from "@/lib/first-visit";
 import { clockLabel } from "@/lib/slots";
 import { ErrorBanner } from "@/components/form-bits";
 import { LiveRefresh } from "@/components/dashboard/live-refresh";
@@ -76,7 +76,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
       name: a.name,
       phone: a.phone,
       status: a.status,
-      statusLabel: STATUS[a.status],
+      statusLabel: a.purpose === "video" && a.status === "enrolled" ? "Done" : STATUS[a.status],
       date: isoDay(at),
       start: at.getHours() * 60 + at.getMinutes(),
       minutes: a.durationMin,
@@ -92,6 +92,10 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
       byPatient: a.closedNote === CANCELLED_BY_PATIENT,
       movedFrom: a.movedFrom && fmtDateTime(a.movedFrom),
       needsConsent: consentMissing(s, a),
+      video: a.mode === "online",
+      first: a.purpose === "first",
+      kind: visitName(a),
+      callHref: a.mode === "online" && user.role === "doctor" ? `/appointments/${a.id}/room` : undefined,
     };
   });
 
@@ -99,19 +103,19 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
 
   return (
     <VisitPanels visits={info} plan={{ doctors, busy, now, day, back, canEnrol, ownDoctorId: user.role === "doctor" ? user.id : undefined }}>
-      <div data-soft className="space-y-[18px] text-[#0d2421]">
+      <div data-soft className="space-y-[18px] text-[#0c291d]">
         <LiveRefresh />
         <header className="flex flex-wrap items-center justify-between gap-[16px]">
           <div>
             <h1 className="text-[27px] font-bold leading-[1.1] tracking-[-0.04em] sm:text-[34px]">Appointments</h1>
-            <p className="mt-[7px] text-[16px] text-[#48605b]">
+            <p className="mt-[7px] text-[16px] text-[#2f5242]">
               {dayName} {start.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: day.slice(0, 4) === now.today.slice(0, 4) ? undefined : "numeric" })}.{" "}
               {rows.length === 0 ? "No visits." : `${waiting ? `${waiting} waiting now, ` : ""}${coming} ${day < now.today ? "not marked yet" : "still to come"}.`}
             </p>
           </div>
           <div className="flex w-full flex-wrap gap-[10px] sm:w-auto">
             <form action="/appointments" className="flex flex-1 gap-[8px] sm:flex-none">
-              <input key={day} type="date" name="date" defaultValue={day} aria-label="Go to a date" className="h-[42px] min-w-0 flex-1 rounded-[11px] border border-[#b9d0ca] bg-[#fff] px-[12px] text-[14.5px] sm:w-[150px]" />
+              <input key={day} type="date" name="date" defaultValue={day} aria-label="Go to a date" className="h-[42px] min-w-0 flex-1 rounded-[11px] border border-[#d2c8a8] bg-[#fff] px-[12px] text-[14.5px] sm:w-[150px]" />
               <button type="submit" className={cn(softQuiet, "bg-[#fff]")}>Go</button>
             </form>
             <OpenPanel view={{ kind: "book" }} className={cn(softPrimary, "w-full sm:w-auto")}><Plus className="size-[18px]" aria-hidden /> Book a visit</OpenPanel>
@@ -120,14 +124,14 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
         <ErrorBanner message={error} />
 
         {asked.length > 0 && (
-          <Card className="border-[#8cc9b5]">
-            <h2 className="bg-[#e3f5ee] px-[14px] py-[12px] text-[16px] font-bold sm:px-[20px]">Waiting for your answer</h2>
+          <Card className="border-[#a1a88d]">
+            <h2 className="bg-[#f9ebca] px-[14px] py-[12px] text-[16px] font-bold sm:px-[20px]">Waiting for your answer</h2>
             <ul aria-label="Online requests">
               {asked.map((a) => (
-                <li key={a.id} className="flex flex-wrap items-center gap-x-[14px] gap-y-[10px] border-t border-[#dbe5e2] px-[14px] py-[12px] first:border-t-0 sm:px-[20px]">
+                <li key={a.id} className="flex flex-wrap items-center gap-x-[14px] gap-y-[10px] border-t border-[#eddfbc] px-[14px] py-[12px] first:border-t-0 sm:px-[20px]">
                   <OpenPanel view={{ kind: "visit", id: a.id }} className="min-w-0 flex-1 basis-full text-left hover:[&>span:first-child]:underline sm:basis-0">
                     <span className="block text-[15.5px] font-semibold">{a.name}</span>
-                    <span className="block text-[14px] text-[#48605b]">{fmtDateTime(a.scheduledAt)}, {(a.doctorId && nameOf.get(a.doctorId)) || "any doctor"}{a.concern ? `. ${a.concern}` : ""}</span>
+                    <span className="block text-[14px] text-[#2f5242]">{a.mode === "online" && <b className="font-semibold text-accent">{visitName(a)}. </b>}{fmtDateTime(a.scheduledAt)}, {(a.doctorId && nameOf.get(a.doctorId)) || "any doctor"}{a.concern ? `. ${a.concern}` : ""}</span>
                     {a.movedFrom && <span className="block text-[14px] font-medium text-[#8f4a06]">Wants to move from {fmtDateTime(a.movedFrom)}</span>}
                     {new Date(a.scheduledAt) <= clock && <span className="block text-[14px] font-medium text-[#8f4a06]">This time has passed</span>}
                   </OpenPanel>
@@ -147,10 +151,10 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
             <h2 className="bg-[#fdeceb] px-[14px] py-[12px] text-[16px] font-bold text-[#8f1d1d] sm:px-[20px]">Cancelled by the patient</h2>
             <ul aria-label="Patient cancellations">
               {cancelled.map((a) => (
-                <li key={a.id} className="flex items-center gap-[14px] border-t border-[#dbe5e2] px-[14px] py-[12px] first:border-t-0 sm:px-[20px]">
+                <li key={a.id} className="flex items-center gap-[14px] border-t border-[#eddfbc] px-[14px] py-[12px] first:border-t-0 sm:px-[20px]">
                   <div className="min-w-0 flex-1">
                     <p className="text-[15.5px] font-semibold">{a.name}</p>
-                    <p className="text-[14px] text-[#48605b]">Was {fmtDateTime(a.scheduledAt)}, {(a.doctorId && nameOf.get(a.doctorId)) || "any doctor"}</p>
+                    <p className="text-[14px] text-[#2f5242]">Was {fmtDateTime(a.scheduledAt)}, {(a.doctorId && nameOf.get(a.doctorId)) || "any doctor"}</p>
                   </div>
                   <form action={markCancelSeen}>
                     <input type="hidden" name="appointmentId" value={a.id} />
@@ -174,11 +178,11 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
                     href={`/appointments?date=${w.iso}`}
                     scroll={false}
                     aria-current={on ? "date" : undefined}
-                    className={cn("block rounded-[14px] border py-[10px] text-center", on ? "border-accent bg-accent text-white" : "border-[#dbe5e2] bg-[#fff] hover:bg-[#e3f5ee]")}
+                    className={cn("block rounded-[14px] border py-[10px] text-center", on ? "border-accent bg-accent text-white" : "border-[#eddfbc] bg-[#fff] hover:bg-[#f9ebca]")}
                   >
-                    <span className={cn("block whitespace-nowrap text-[12px] sm:text-[14px]", on ? "text-[#d5f3ea]" : w.iso === now.today ? "font-semibold text-accent" : "text-[#48605b]")}>{w.iso === now.today ? "Today" : w.d.toLocaleDateString("en-IN", { weekday: "short" })}</span>
+                    <span className={cn("block whitespace-nowrap text-[12px] sm:text-[14px]", on ? "text-[#fef0cf]" : w.iso === now.today ? "font-semibold text-accent" : "text-[#2f5242]")}>{w.iso === now.today ? "Today" : w.d.toLocaleDateString("en-IN", { weekday: "short" })}</span>
                     <span className="block text-[20px] font-bold leading-[1.25] tracking-[-0.03em] sm:text-[22px]">{w.d.getDate()}</span>
-                    <span className={cn("block text-[13px] sm:text-[14px]", on ? "text-[#d5f3ea]" : "text-[#48605b]")}>
+                    <span className={cn("block text-[13px] sm:text-[14px]", on ? "text-[#fef0cf]" : "text-[#2f5242]")}>
                       {w.n || <span aria-label="No visits">–</span>}
                       {w.n > 0 && <span className="max-sm:sr-only"> {w.n === 1 ? "visit" : "visits"}</span>}
                     </span>
@@ -196,18 +200,18 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
               <h2 className="text-[18px] font-bold">Nobody is booked {day === now.today ? "today" : `on ${dayName}`}</h2>
               {day >= now.today && (
                 <>
-                  <p className="mb-[16px] mt-[6px] text-[#48605b]">Pick a time and book the first visit.</p>
+                  <p className="mb-[16px] mt-[6px] text-[#2f5242]">Pick a time and book the first visit.</p>
                   <OpenPanel view={{ kind: "book" }} className={softPrimary}>Book a visit</OpenPanel>
                 </>
               )}
             </div>
           ) : (
             groups.map((g) => (
-              <section key={g.title} className="border-t border-[#dbe5e2] first:border-t-0">
-                <h2 className="flex justify-between px-[14px] pb-[8px] pt-[16px] text-[15px] font-semibold sm:px-[20px]">{g.title}<span className="font-normal text-[#48605b]">{g.rows.length}</span></h2>
+              <section key={g.title} className="border-t border-[#eddfbc] first:border-t-0">
+                <h2 className="flex justify-between px-[14px] pb-[8px] pt-[16px] text-[15px] font-semibold sm:px-[20px]">{g.title}<span className="font-normal text-[#2f5242]">{g.rows.length}</span></h2>
                 <ul>
                   {g.rows.map((r) => (
-                    <VisitRow key={r.e.key} r={r} tone={g.tone} doctor={r.e.doctorId ? nameOf.get(r.e.doctorId) ?? "–" : "Any doctor"} back={back} canEnrol={canEnrol} isToday={day === now.today} />
+                    <VisitRow key={r.e.key} r={r} tone={g.tone} doctor={r.e.doctorId ? nameOf.get(r.e.doctorId) ?? "–" : "Any doctor"} back={back} canEnrol={canEnrol} isToday={day === now.today} isDoctor={user.role === "doctor"} />
                   ))}
                 </ul>
               </section>
@@ -220,41 +224,43 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
 }
 
 function WeekLink({ to, label, children }: { to: Date; label: string; children: React.ReactNode }) {
-  return <Link href={`/appointments?date=${isoDay(to)}`} scroll={false} aria-label={label} className="flex w-[28px] shrink-0 items-center justify-center rounded-[12px] text-accent hover:bg-[#dceee7] sm:w-[44px]">{children}</Link>;
+  return <Link href={`/appointments?date=${isoDay(to)}`} scroll={false} aria-label={label} className="flex w-[28px] shrink-0 items-center justify-center rounded-[12px] text-accent hover:bg-[#f2e4c2] sm:w-[44px]">{children}</Link>;
 }
 
-function VisitRow({ r: { e, a, owner }, tone, doctor, back, canEnrol, isToday }: { r: Row; tone: string; doctor: string; back: string; canEnrol: boolean; isToday: boolean }) {
-  const name = cn("block text-[16px]", tone === "done" ? "font-medium text-[#48605b]" : "font-semibold");
-  const detail = a ? `First visit${a.concern ? `: ${a.concern}` : ""}` : e.detail;
+function VisitRow({ r: { e, a, owner }, tone, doctor, back, canEnrol, isToday, isDoctor }: { r: Row; tone: string; doctor: string; back: string; canEnrol: boolean; isToday: boolean; isDoctor: boolean }) {
+  const name = cn("block text-[16px]", tone === "done" ? "font-medium text-[#2f5242]" : "font-semibold");
+  const detail = a ? `${visitName(a)}${a.concern ? `: ${a.concern}` : ""}` : e.detail;
   return (
-    <li className={cn("grid grid-cols-[68px_minmax(0,1fr)_auto] items-center gap-x-[10px] gap-y-[2px] border-t border-[#dbe5e2] px-[14px] py-[12px] first:border-t-0 sm:gap-x-[14px] sm:px-[20px] md:grid-cols-[78px_minmax(0,1.6fr)_minmax(0,1fr)_170px]", tone === "here" && "bg-[#e3f5ee]")}>
-      <span className={cn("self-start whitespace-nowrap pt-px text-[15px] tnum md:self-center md:pt-0", tone === "done" ? "text-[#48605b]" : "font-semibold")}>{e.start === null ? "Any time" : clockLabel(e.start)}</span>
+    <li className={cn("grid grid-cols-[68px_minmax(0,1fr)_auto] items-center gap-x-[10px] gap-y-[2px] border-t border-[#eddfbc] px-[14px] py-[12px] first:border-t-0 sm:gap-x-[14px] sm:px-[20px] md:grid-cols-[78px_minmax(0,1.6fr)_minmax(0,1fr)_170px]", tone === "here" && "bg-[#f9ebca]")}>
+      <span className={cn("self-start whitespace-nowrap pt-px text-[15px] tnum md:self-center md:pt-0", tone === "done" ? "text-[#2f5242]" : "font-semibold")}>{e.start === null ? "Any time" : clockLabel(e.start)}</span>
       <div className="min-w-0">
         {a ? (
           <OpenPanel view={{ kind: "visit", id: a.id }} className="block w-full text-left hover:[&>span:first-child]:underline">
             <span className={name}>{e.name}</span>
-            <span className="block break-words text-[14px] text-[#48605b]">{detail}</span>
+            <span className="block break-words text-[14px] text-[#2f5242]">{detail}</span>
             {a.bookedBy === ONLINE && <span className="block text-[14px] font-medium text-accent">Booked online</span>}
           </OpenPanel>
         ) : (
           <>
             <span className={name}>{e.name}</span>
-            <span className="block text-[14px] text-[#48605b]">{detail}</span>
+            <span className="block text-[14px] text-[#2f5242]">{detail}</span>
           </>
         )}
         {owner && <Link href={`/patients/${owner.id}`} className="block text-[14px] font-medium text-[#8f4a06] hover:underline">This number already belongs to {owner.name}</Link>}
       </div>
-      <span className="col-start-2 min-w-0 truncate text-[14px] text-[#48605b] md:col-start-auto md:text-[15px]">{doctor}</span>
+      <span className="col-start-2 min-w-0 truncate text-[14px] text-[#2f5242] md:col-start-auto md:text-[15px]">{doctor}</span>
       <div className="col-start-3 row-span-2 row-start-1 flex justify-end md:col-start-auto md:row-span-1 md:row-start-auto">
-        <RowAction e={e} a={a} back={back} canEnrol={canEnrol} isToday={isToday} />
+        <RowAction e={e} a={a} back={back} canEnrol={canEnrol} isToday={isToday} isDoctor={isDoctor} />
       </div>
     </li>
   );
 }
 
 /** The one next step for this person. Everything else is in the side panel. */
-function RowAction({ e, a, back, canEnrol, isToday }: { e: DayEvent; a?: Appointment; back: string; canEnrol: boolean; isToday: boolean }) {
+function RowAction({ e, a, back, canEnrol, isToday, isDoctor }: { e: DayEvent; a?: Appointment; back: string; canEnrol: boolean; isToday: boolean; isDoctor: boolean }) {
   if (!a) return e.state === "missed" ? <Link href={e.href} className={softQuiet}>Missed</Link> : <Link href={e.href} aria-label={`Open ${e.name}, ${e.detail}`} className={softQuiet}>Open</Link>;
+  if (a.mode === "online" && isDoctor && (a.status === "arrived" || (a.status === "booked" && isToday))) return <Link href={`/appointments/${a.id}/room`} aria-label={`Video call with ${a.name}`} className={softPrimary}><Video className="size-[18px]" aria-hidden /> Video call</Link>;
+  if (a.mode === "online" && (a.status === "booked" || a.status === "arrived")) return <OpenPanel view={{ kind: "visit", id: a.id }} aria-label={`Open ${a.name}`} className={softQuiet}>Open</OpenPanel>;
   if (a.status === "booked") return isToday ? <StatusForm id={a.id} back={back} status="arrived" label="Check in" className={softPrimary} /> : <OpenPanel view={{ kind: "visit", id: a.id }} aria-label={`Open ${a.name}`} className={softQuiet}>Open</OpenPanel>;
   if (a.status === "arrived" && canEnrol && a.patientId) return <OpenPanel view={{ kind: "visit", id: a.id }} aria-label={`Start care for ${a.name}`} className={softPrimary}>Start care</OpenPanel>;
   if (a.status === "arrived" && canEnrol) return <Link href={`/patients/new?appointment=${a.id}`} className={softPrimary}>Add as patient</Link>;

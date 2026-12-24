@@ -62,7 +62,7 @@ export default async function DosesPage({ searchParams }: { searchParams: Promis
                   return (
                     <li key={w.d.toISOString()}>
                       <span className="text-[14px] text-ink-3">{DAYS[w.d.getDay()]}</span>
-                      <span role="img" aria-label={w.due ? `${w.logged} of ${w.due} taken` : "No doses"} className={cn("mx-auto mt-[6px] grid size-[38px] place-items-center rounded-full text-[14px] font-semibold tnum", full ? "bg-accent text-white" : w.due === 0 ? "text-ink-3" : "bg-[#e6edeb]")}>
+                      <span role="img" aria-label={w.due ? `${w.logged} of ${w.due} taken` : "No doses"} className={cn("mx-auto mt-[6px] grid size-[38px] place-items-center rounded-full text-[14px] font-semibold tnum", full ? "bg-accent text-white" : w.due === 0 ? "text-ink-3" : "bg-[#f6e9c7]")}>
                         {w.due === 0 ? "–" : full ? <Check size={19} aria-hidden /> : `${w.logged}/${w.due}`}
                       </span>
                     </li>
@@ -73,7 +73,7 @@ export default async function DosesPage({ searchParams }: { searchParams: Promis
             </Card>
             <Card className="p-0">
               <h2 className="px-[18px] pb-[8px] pt-[17px] text-[18px] font-bold tracking-[-0.02em]">My treatment</h2>
-              <ul className="divide-y divide-[#dbe5e2]">
+              <ul className="divide-y divide-[#eddfbc]">
                 {plan.items.map((i) => (
                   <Row
                     key={i.name}
@@ -88,7 +88,7 @@ export default async function DosesPage({ searchParams }: { searchParams: Promis
                   />
                 ))}
               </ul>
-              {plan.advice && <p className="border-t border-[#dbe5e2] px-[18px] py-[14px] text-[15px] leading-[1.5] text-ink-2">{plan.advice}</p>}
+              {plan.advice && <p className="border-t border-[#eddfbc] px-[18px] py-[14px] text-[15px] leading-[1.5] text-ink-2">{plan.advice}</p>}
             </Card>
           </Stack>
         </Columns>

@@ -2,20 +2,30 @@
    On wide screens the card is on the left; otherwise it sits at the bottom.
    The same condition is WIDE in root-journey.tsx. */
 
-.section { position: relative; background: #04100e; color: #fff; }
+.section { position: relative; background: #0f3325; color: #fff; }
 .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
-.root { position: absolute; left: 0; top: 0; width: 100%; max-width: none; height: auto; will-change: transform; mask-image: linear-gradient(to right, transparent, #000 34% 84%, rgb(0 0 0 / 0.35)); }
+.root { position: absolute; left: 0; top: 0; width: 100%; will-change: transform; }
+.skin { display: block; width: 100%; max-width: none; height: auto; mask-image: linear-gradient(to right, transparent, #000 34% 84%, rgb(0 0 0 / 0.35)), linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.15) 0.8%, rgb(0 0 0 / 0.5) 1.7%, rgb(0 0 0 / 0.85) 2.6%, #000 3.4%); mask-composite: intersect; }
+.hair { position: absolute; left: 57.609%; top: 0; width: 22.464%; max-width: none; height: 30.705%; }
+.light { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.light g { opacity: 0; transition: opacity 250ms; }
+.light path { fill: none; stroke: rgb(93 242 163 / 0.13); stroke-linecap: round; }
+.light path:last-child { stroke: #d6ffe8; }
+/* The light shining on the skin around it */
+.glow { position: absolute; width: 440px; height: 440px; margin: -220px; opacity: 0; transition: opacity 250ms; background: radial-gradient(closest-side, rgb(93 242 163 / 0.5), rgb(93 242 163 / 0.14) 45%, transparent); }
+.falling { position: absolute; left: 0; top: 0; width: auto; max-width: none; visibility: hidden; filter: brightness(1.15); }
+.falling:nth-of-type(3n) { filter: blur(3px) brightness(0.8); }
 /* Only the right side, with soft edges on the other three. */
 .top { position: absolute; right: 0; top: calc(50% + 34px); width: 76%; max-width: none; height: auto; translate: 0 -50%; transform-origin: 100% 50%; mask-image: linear-gradient(to right, transparent 6%, #000 48%), linear-gradient(to bottom, transparent, #000 24% 72%, transparent); mask-composite: intersect; will-change: transform, opacity; }
 .shade { position: absolute; inset: 0; }
-.end { position: absolute; inset: auto 0 0; height: 60%; opacity: 0; background: linear-gradient(to top, #04100e 4%, rgb(4 16 14 / 0.82) 30%, rgb(4 16 14 / 0.4) 62%, transparent); }
+.end { position: absolute; inset: auto 0 0; height: 60%; opacity: 0; background: linear-gradient(to top, #0f3325 4%, rgb(15 51 37 / 0.82) 30%, rgb(15 51 37 / 0.4) 62%, transparent); }
 
 .words { position: absolute; inset: 0; pointer-events: none; }
 .column { position: relative; max-width: 1840px; height: 100%; margin: 0 auto; perspective: 1300px; perspective-origin: 32% 50%; }
 .card { --shown: 0; --shine-x: 30%; --shine-y: 10%; position: absolute; left: 48px; top: calc(50% + 34px); width: min(660px, 46vw); transform: translateY(-50%); transform-style: preserve-3d; will-change: transform; }
 .hero { --shown: 1; }
 .active { pointer-events: auto; }
-.glass { position: absolute; inset: 0; overflow: hidden; border-radius: 30px; opacity: var(--shown); background: linear-gradient(140deg, rgb(16 56 48 / 0.8), rgb(4 16 14 / 0.84) 60%); backdrop-filter: blur(20px) saturate(1.3); box-shadow: 0 50px 90px -30px rgb(0 0 0 / 0.8), inset 0 0 0 1px rgb(143 245 192 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.25); }
+.glass { position: absolute; inset: 0; overflow: hidden; border-radius: 30px; opacity: var(--shown); background: linear-gradient(140deg, rgb(18 59 43 / 0.8), rgb(15 51 37 / 0.84) 60%); backdrop-filter: blur(20px) saturate(1.3); box-shadow: 0 50px 90px -30px rgb(0 0 0 / 0.8), inset 0 0 0 1px rgb(143 245 192 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.25); }
 .glass::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle 340px at var(--shine-x) var(--shine-y), rgb(169 255 213 / 0.16), transparent); }
 .inner { position: relative; padding: 36px 40px 38px; opacity: var(--shown); transform: translateZ(60px); }
 
@@ -31,7 +41,7 @@
 
 .pin { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 250ms; pointer-events: none; }
 .pin i { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; border: 2px solid #fff; background: #5df2a3; box-shadow: 0 0 0 7px rgb(93 242 163 / 0.28); }
-.label { position: absolute; left: 24px; top: 0; width: max-content; transform: translateY(-50%); border-radius: 12px; background: rgb(4 16 14 / 0.9); padding: 9px 14px; }
+.label { position: absolute; left: 24px; top: 0; width: max-content; transform: translateY(-50%); border-radius: 12px; background: rgb(15 51 37 / 0.9); padding: 9px 14px; }
 .left .label { left: auto; right: 24px; }
 .label b, .label span { display: block; }
 .label b { font-size: 16px; line-height: 21px; font-weight: 600; }
@@ -55,8 +65,8 @@
 }
 
 @media (max-width: 1023px) and (orientation: portrait), (max-width: 699px) {
-  .shade { background: linear-gradient(to top, rgb(4 16 14 / 0.96) 38%, rgb(4 16 14 / 0.72) 56%, transparent 78%); }
-  .root { mask-image: linear-gradient(to top, transparent, #000 6%); }
+  .shade { background: linear-gradient(to top, rgb(15 51 37 / 0.96) 24%, rgb(15 51 37 / 0.6) 42%, transparent 60%); }
+  .skin { mask-image: linear-gradient(to top, transparent, #000 6%); }
   .top { left: 0; top: 0; width: 100%; height: 62%; translate: none; object-fit: cover; object-position: 60% 50%; mask-image: linear-gradient(to top, transparent, #000 30%); }
   .column { perspective-origin: 50% 50%; }
   .card { left: 14px; right: 14px; top: auto; bottom: 16px; width: auto; max-width: 640px; margin: 0 auto; transform: none; }
@@ -70,6 +80,7 @@
   .points li { gap: 10px; font-size: 16px; line-height: 1.35; }
   .points li::before { width: 20px; height: 20px; }
   .fact { margin-top: 13px; padding-left: 11px; font-size: 14.5px; line-height: 1.4; }
+  .glow { width: 260px; height: 260px; margin: -130px; }
   .label { left: 18px; padding: 5px 10px; }
   .left .label { right: 18px; }
   .label b { font-size: 14px; line-height: 18px; }

@@ -7,14 +7,14 @@ const SCREENS = [
   {
     id: "dashboard",
     label: "Dashboard",
-    text: "Missed reviews, this week's visits and package payments, all on one screen.",
-    alt: "Clinic dashboard with photo, app and review targets, a missed review to rebook and the week's upcoming reviews",
+    text: "Who is waiting, who comes next and what needs you today, all on one screen.",
+    alt: "Clinic dashboard with today's visits, reviews and sessions on a time line, and two patients whose first photos are missing",
   },
   {
     id: "patient",
     label: "Patient record",
     text: "The first photo beside the latest one, with the next review and sessions close by.",
-    alt: "Patient record with an illustrated baseline crown photo beside the latest one, 84 days later",
+    alt: "Patient record with an illustrated baseline crown photo beside the latest one, 12 weeks later",
   },
   {
     id: "case-sheet",
