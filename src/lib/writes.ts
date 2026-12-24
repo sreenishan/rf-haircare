@@ -1,6 +1,6 @@
 import "server-only";
 import { nextId } from "./store";
-import { INTAKE_OPTIONS } from "./constants";
+import { INTAKE_OPTIONS, isNone } from "./constants";
 import { addDays, isoDay, str } from "./utils";
 import type { IntakeAnswers, Store } from "./types";
 
@@ -23,7 +23,8 @@ export function bookStandardReviews(s: Store, patientId: number, from: Date) {
 }
 
 function list(fd: FormData, key: string, allowed: string[]) {
-  return fd.getAll(key).map(String).filter((v) => allowed.includes(v));
+  const picked = fd.getAll(key).map(String).filter((v) => allowed.includes(v));
+  return picked.some((v) => !isNone(v)) ? picked.filter((v) => !isNone(v)) : picked;
 }
 
 /** Shared by the clinic intake form and the patient app questionnaire. */
@@ -37,7 +38,7 @@ export function readIntake(fd: FormData): IntakeAnswers {
     familyHistory: list(fd, "familyHistory", o.familyHistory),
     recentIllness: list(fd, "recentIllness", o.recentIllness),
     childbirthLast12m: (["yes", "no", "na"].includes(str(fd, "childbirth")) ? str(fd, "childbirth") : "na") as IntakeAnswers["childbirthLast12m"],
-    crashDiet: str(fd, "crashDiet") === "yes" ? "yes" : "no",
+    crashDiet: (["yes", "no"].includes(str(fd, "crashDiet")) ? str(fd, "crashDiet") : "") as IntakeAnswers["crashDiet"],
     thyroidPcos: list(fd, "thyroidPcos", o.thyroidPcos),
     medicines: str(fd, "medicines").slice(0, 500),
     scalpSymptoms: list(fd, "scalpSymptoms", o.scalpSymptoms),

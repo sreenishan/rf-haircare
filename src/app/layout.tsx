@@ -11,8 +11,9 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN">
-      <body>{children}</body>
+    // Browser add-ons put their own attributes on these two tags; that is not an error in the page.
+    <html lang="en-IN" suppressHydrationWarning>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

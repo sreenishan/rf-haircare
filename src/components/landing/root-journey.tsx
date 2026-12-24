@@ -1,18 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import css from "./root-journey.module.css";
 
 /**
- * The landing page story: a pinned picture of the scalp that the camera
- * travels down, from the skin surface to the root, as the page scrolls.
- * Positions are fractions of the root image (x and y from its top left).
+ * The landing page story. The stage stays in place while the page scrolls:
+ * the camera travels down a picture of the scalp, from the skin to the root,
+ * and the words sit on a glass card that swings in and out in 3D.
+ * Positions are fractions of the root picture (x and y from its top left).
  */
-const RATIO = 5250 / 2400;
-const SURFACE = 0.31;
-const ROOT = 0.819;
-const ROOT_DEPTH_MM = 4;
-
+type Cam = [x: number, y: number, zoom: number];
 type Step = {
   id: string;
   part: string;
@@ -20,10 +18,10 @@ type Step = {
   text: string;
   points?: string[];
   fact?: string;
-  cam: [x: number, y: number, zoom: number];
+  cam: Cam;
+  /** The place in the picture that the green dot marks. */
   pin?: [x: number, y: number];
-  /** A few words beside the pin, and which side has room for them. */
-  label?: { text: string; side: "top" | "right" };
+  label?: string;
 };
 
 const STEPS: Step[] = [
@@ -43,7 +41,7 @@ const STEPS: Step[] = [
     fact: "Flaking, redness and extra oil show up here first.",
     cam: [0.68, 0.33, 1],
     pin: [0.86, 0.303],
-    label: { text: "The surface you can see", side: "top" },
+    label: "The surface you can see",
   },
   {
     id: "gland",
@@ -54,7 +52,7 @@ const STEPS: Step[] = [
     fact: "It makes the natural oil that keeps hair and scalp from drying out.",
     cam: [0.72, 0.48, 1.08],
     pin: [0.79, 0.482],
-    label: { text: "Makes the scalp's natural oil", side: "top" },
+    label: "Makes the scalp's natural oil",
   },
   {
     id: "follicle",
@@ -65,7 +63,7 @@ const STEPS: Step[] = [
     fact: "The tunnel each hair grows from. In pattern hair loss it shrinks, and hair grows back finer.",
     cam: [0.64, 0.61, 1],
     pin: [0.668, 0.625],
-    label: { text: "The tunnel around the hair", side: "right" },
+    label: "The tunnel around the hair",
   },
   {
     id: "bulb",
@@ -76,7 +74,7 @@ const STEPS: Step[] = [
     fact: "New hair is made here, at roughly 1 cm a month.",
     cam: [0.6, 0.77, 1.1],
     pin: [0.585, 0.765],
-    label: { text: "Where new hair is made", side: "right" },
+    label: "Where new hair is made",
   },
   {
     id: "supply",
@@ -87,197 +85,224 @@ const STEPS: Step[] = [
     fact: "Small vessels bring the root the oxygen and nutrients it needs.",
     cam: [0.56, 0.88, 1],
     pin: [0.541, 0.873],
-    label: { text: "Tiny vessels that feed the root", side: "right" },
+    label: "Tiny vessels that feed the root",
   },
 ];
 
+const CAMS: Cam[] = [[0.66, 0.12, 1], ...STEPS.map((s) => s.cam)];
+const LAST = STEPS.length;
+/** Height of the root picture for each pixel of width. */
+const RATIO = 5250 / 2400;
+/** The file has a strip added on the right, so the hair can stand further left without a gap. */
+const FILE_WIDTH = 2760 / 2400;
+/** Scroll distance from one step to the next, in screen heights. */
+const STRIDE = 1.25;
+/** The same condition as in root-journey.module.css: the card is on the left, not at the bottom. */
+const WIDE = "(min-width: 1024px), (min-width: 700px) and (orientation: landscape)";
+
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+/** How far a card has swung away: 0 while it is being read, then up to 1 or -1. */
+function turned(distance: number) {
+  const still = 0.24;
+  const a = Math.abs(distance);
+  return a < still ? 0 : Math.sign(distance) * smooth(clamp((a - still) / 0.38, 0, 1));
+}
 
 export function RootJourney({ hero }: { hero: React.ReactNode }) {
-  const [active, setActive] = useState(-1);
-  const heroRef = useRef<HTMLDivElement>(null);
-  const heroImg = useRef<HTMLDivElement>(null);
-  const layer = useRef<HTMLDivElement>(null);
-  const stepRefs = useRef<(HTMLElement | null)[]>([]);
-  const marker = useRef<HTMLDivElement>(null);
-  const depth = useRef<HTMLSpanElement>(null);
+  const section = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLImageElement>(null);
+  const top = useRef<HTMLImageElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const pin = useRef<HTMLDivElement>(null);
+  const cards = useRef<(HTMLElement | null)[]>([]);
 
   useEffect(() => {
+    const stageEl = stage.current!;
+    const rootEl = root.current!;
+    const topEl = top.current!;
+    const endEl = end.current!;
+    const pinEl = pin.current!;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const cam = { x: STEPS[0].cam[0], y: 0.12, z: 1, hero: 0 };
+    const wideQuery = window.matchMedia(WIDE);
+    const mouse = { x: 0, y: 0, toX: 0, toY: 0 };
     let frame = 0;
     let last = 0;
+    let pos = -1; // 0 is the hero, 1 the first step
 
     const draw = (now: number) => {
       frame = 0;
-      const stage = layer.current?.parentElement;
-      if (!stage || !layer.current || !heroImg.current || !heroRef.current) return;
-      const vw = stage.clientWidth;
-      const vh = stage.clientHeight;
-      const phone = window.innerWidth < 1024; // same width as the lg styles, scrollbar included
-
-      // Where are we between the hero (-1) and the last step?
-      const middles = [heroRef.current, ...stepRefs.current].map((el) => {
-        const r = el!.getBoundingClientRect();
-        return r.top + r.height / 2 - vh / 2;
-      });
-      let i = middles.findIndex((m) => m > 0);
-      if (i === -1) i = middles.length;
-      const t = i === 0 || i === middles.length ? 0 : -middles[i - 1] / (middles[i] - middles[i - 1]);
-      const pos = i === 0 ? -1 : i - 2 + t;
-      setActive(Math.round(pos));
-
-      const from = STEPS[Math.max(0, Math.floor(pos))].cam;
-      const to = STEPS[clamp(Math.floor(pos) + 1, 0, STEPS.length - 1)].cam;
-      const k = pos < 0 ? 0 : pos - Math.floor(pos);
-      const e = k * k * (3 - 2 * k);
-      const goal = {
-        x: mix(from[0], to[0], e),
-        y: pos < 0 ? mix(0.12, STEPS[0].cam[1], pos + 1) : mix(from[1], to[1], e),
-        z: calm ? 1 : mix(from[2], to[2], e),
-        hero: clamp(pos + 1, 0, 1),
-      };
+      const vw = stageEl.clientWidth;
+      const vh = stageEl.clientHeight;
+      const wide = wideQuery.matches;
+      const goal = clamp(-section.current!.getBoundingClientRect().top / (vh * STRIDE), 0, LAST);
+      if (pos < 0) pos = goal;
       // Ease by elapsed time, so it feels the same on slow and fast screens.
-      const ease = calm || !last ? 1 : 1 - Math.exp(-Math.min(now - last, 400) / 110);
+      const ease = calm ? 1 : 1 - Math.exp(-Math.min(last ? now - last : 16, 60) / 130);
       last = now;
-      let moving = false;
-      for (const key of ["x", "y", "z", "hero"] as const) {
-        const gap = goal[key] - cam[key];
-        if (Math.abs(gap) > 0.0004) moving = true;
-        cam[key] += gap * (Math.abs(gap) > 0.0004 ? ease : 1);
+      pos = Math.abs(goal - pos) > 0.0004 ? pos + (goal - pos) * ease : goal;
+      mouse.x += (mouse.toX - mouse.x) * ease * 0.7;
+      mouse.y += (mouse.toY - mouse.y) * ease * 0.7;
+
+      const active = Math.round(pos);
+      cards.current.forEach((el, i) => {
+        if (!el) return;
+        const d = calm ? (i === active ? 0 : 1) : turned(pos - i);
+        const near = 1 - Math.abs(d);
+        // On the parts, not the card: a see-through parent would switch off the glass blur.
+        el.style.setProperty("--shown", String(clamp(1.05 - Math.abs(d) * 1.3, 0, 1)));
+        el.classList.toggle(css.active, i === active);
+        const lift = wide ? "translateY(-50%) " : "";
+        if (calm) {
+          el.style.transform = lift || "none";
+          return;
+        }
+        const swing = d * 48 + near * mouse.x * 11 + (wide ? 7 * near : 0);
+        const tip = -d * 26 - near * mouse.y * 8;
+        el.style.transform = `${lift}translate3d(${wide ? -Math.abs(d) * 90 : 0}px, ${-d * vh * 0.42}px, ${-Math.abs(d) * 420}px) rotateY(${swing}deg) rotateX(${tip}deg)`;
+        el.style.setProperty("--shine-x", `${50 + mouse.x * 45}%`);
+        el.style.setProperty("--shine-y", `${20 + mouse.y * 45}%`);
+      });
+
+      // The camera: which part of the picture is on screen
+      const i = Math.min(LAST - 1, Math.floor(pos));
+      const t = calm ? active - i : smooth(pos - i);
+      const [cx, cy, zoom] = CAMS[i].map((v, k) => mix(v, CAMS[i + 1][k], t));
+      // Wide: on the right side only, with the bright hair in the middle of the free space
+      const w = (wide ? Math.max(vw * 0.62, vh * 0.5) : Math.max(vw * 1.3, vh * 0.6)) * zoom;
+      const h = w * RATIO;
+      const x = wide ? vw - w * 1.13 : clamp(vw * 0.5 - cx * w, vw - w * FILE_WIDTH, 0);
+      const y = clamp(vh * (wide ? 0.5 : 0.27) - cy * h, vh * (wide ? 1 : 0.54) - h, 0);
+      rootEl.style.width = `${w * FILE_WIDTH}px`;
+      rootEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+
+      // The first picture fades into the second between the hero and the first step
+      const fade = clamp((pos - 0.3) / 0.45, 0, 1);
+      topEl.style.opacity = String(1 - fade);
+      // Its edges are see-through, so the second one waits until the page moves
+      rootEl.style.opacity = String(clamp(pos / 0.5, 0, 1));
+      topEl.style.transform = calm ? "" : `scale(${1 + Math.min(pos, 1) * 0.35})`;
+      // At the end, the picture sinks into the dark section that follows
+      endEl.style.opacity = String(clamp((pos - LAST + 0.5) / 0.4, 0, 1));
+
+      const step = STEPS[active - 1];
+      const show = !!step?.pin && Math.abs(pos - active) < 0.24;
+      pinEl.style.opacity = show ? "1" : "0";
+      if (show) {
+        const px = x + step.pin![0] * w;
+        pinEl.style.transform = `translate(${px}px, ${y + step.pin![1] * h}px)`;
+        const [name, detail] = pinEl.querySelectorAll<HTMLElement>("b, span");
+        if (name.textContent !== step.part) {
+          name.textContent = step.part;
+          detail.textContent = step.label ?? "";
+        }
+        pinEl.classList.toggle(css.left, px + name.parentElement!.offsetWidth + 32 > vw);
       }
 
-      const w = (phone ? Math.max(vw * 1.75, vh * 0.8) : Math.max(vw, vh * 1.2)) * cam.z;
-      const h = w * RATIO;
-      const x = clamp(vw * (phone ? 0.5 : 0.68) - cam.x * w, vw - w, 0);
-      // On phones the words cover the lower half, so the picture may end above the bottom edge.
-      const y = clamp(vh * (phone ? 0.27 : 0.5) - cam.y * h, vh * (phone ? 0.54 : 1) - h, 0);
-      layer.current.style.width = `${w}px`;
-      layer.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-
-      const fade = clamp((cam.hero - 0.35) / 0.45, 0, 1);
-      heroImg.current.style.opacity = String(1 - fade);
-      heroImg.current.style.transform = calm ? "" : `scale(${1 + cam.hero * 0.35})`;
-
-      const mm = clamp((cam.y - SURFACE) / (ROOT - SURFACE), 0, 1);
-      if (marker.current) marker.current.style.top = `${mm * 100}%`;
-      if (depth.current) depth.current.textContent = mm < 0.02 ? "Surface" : `${(mm * ROOT_DEPTH_MM).toFixed(1)} mm`;
-      if (moving) request();
+      if (pos !== goal || Math.abs(mouse.toX - mouse.x) + Math.abs(mouse.toY - mouse.y) > 0.002) request();
+      else last = 0;
     };
     const request = () => {
       if (!frame) frame = requestAnimationFrame(draw);
     };
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || calm || section.current!.getBoundingClientRect().bottom < 0) return;
+      mouse.toX = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.toY = (e.clientY / window.innerHeight) * 2 - 1;
+      request();
+    };
+    // A keyboard user who tabs back to the buttons gets taken back to them.
+    const heroEl = cards.current[0]!;
+    const onFocus = () => {
+      if (Math.round(pos) !== 0) section.current!.scrollIntoView();
+    };
 
     request();
+    heroEl.addEventListener("focusin", onFocus);
+    window.addEventListener("pointermove", onMove);
     window.addEventListener("scroll", request, { passive: true });
     window.addEventListener("resize", request);
     return () => {
       cancelAnimationFrame(frame);
+      heroEl.removeEventListener("focusin", onFocus);
+      window.removeEventListener("pointermove", onMove);
       window.removeEventListener("scroll", request);
       window.removeEventListener("resize", request);
     };
   }, []);
 
   return (
-    <section id="journey" aria-label="How it works, from the scalp to the root" className="relative bg-[#04100e] text-white">
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
-        <div ref={layer} className="absolute left-0 top-0 w-full origin-top-left will-change-transform">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/landing/journey-root.webp"
-            srcSet="/landing/journey-root-1200.webp 1200w, /landing/journey-root.webp 2400w"
-            sizes="(max-width: 1023px) 180vw, 108vw"
-            alt="3D illustration of skin cut open to show a hair, its follicle, oil gland, bulb and blood vessels"
-            width={2400}
-            height={5250}
-            className="block h-auto w-full max-w-none max-lg:[mask-image:linear-gradient(to_top,transparent,black_6%)]"
-          />
-          {STEPS.map((s, i) =>
-            s.pin ? (
-              <div
-                key={s.id}
-                aria-hidden
-                style={{ left: `${s.pin[0] * 100}%`, top: `${s.pin[1] * 100}%` }}
-                className={cn("absolute transition-opacity duration-200", i === active ? "opacity-100" : "opacity-0")}
-              >
-                <span className="absolute size-[14px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#5df2a3] shadow-[0_0_0_7px_rgb(93_242_163/0.28)] max-lg:scale-[0.6]" />
-                {s.label && (
-                  <span
-                    className={cn(
-                      "absolute w-max rounded-[12px] bg-[#04100e]/90 px-[12px] py-[7px] lg:px-[14px] lg:py-[9px]",
-                      s.label.side === "top" ? "bottom-[16px] left-0 -translate-x-1/2 lg:bottom-[22px]" : "left-[16px] top-0 -translate-y-1/2 lg:left-[24px]"
-                    )}
-                  >
-                    <span className="block text-[14px] font-semibold leading-[18px] text-white lg:text-[16px] lg:leading-[21px]">{s.part}</span>
-                    <span className="hidden max-w-[210px] text-[14px] leading-[19px] text-white/85 lg:block">{s.label.text}</span>
-                  </span>
-                )}
-              </div>
-            ) : null
-          )}
-        </div>
-        <div ref={heroImg} className="absolute inset-0 origin-[60%_60%] will-change-[transform,opacity]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/landing/journey-hero.webp"
-            srcSet="/landing/journey-hero-1200.webp 1200w, /landing/journey-hero.webp 2400w"
-            sizes="(max-width: 1023px) 180vh, 100vw"
-            alt=""
-            width={2400}
-            height={1350}
-            fetchPriority="high"
-            className="size-full object-cover object-[60%_50%]"
-          />
-        </div>
-        {/* Darker behind the words: left on wide screens, bottom on phones. */}
-        <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,rgb(4_16_14/0.96)_38%,rgb(4_16_14/0.72)_56%,transparent_78%)] lg:bg-[linear-gradient(to_right,rgb(4_16_14/0.95)_20%,rgb(4_16_14/0.84)_38%,transparent_64%)]" />
-
-        <div aria-hidden className={cn("absolute bottom-[14%] right-[40px] top-[20%] hidden w-[2px] rounded-full bg-white/50 transition-opacity duration-500 lg:block", active < 0 && "opacity-0")}>
-          <div ref={marker} className="absolute left-1/2 flex -translate-y-1/2 items-center">
-            <span className="size-[12px] -translate-x-1/2 rounded-full bg-[#5df2a3]" />
-            <span className="absolute right-[14px] whitespace-nowrap rounded-full bg-[#04100e]/80 px-[12px] py-[5px] text-[13px] font-semibold tabular-nums">
-              <span ref={depth}>Surface</span>
-            </span>
+    <section ref={section} id="journey" aria-label="How it works, from the scalp to the root" className={css.section} style={{ height: `${(LAST * STRIDE + 1) * 100}svh` }}>
+      {/* Where the menu links land */}
+      {STEPS.map((s, i) => (
+        <span key={s.id} id={`step-${s.id}`} aria-hidden className="absolute left-0" style={{ top: `${(i + 1) * STRIDE * 100}svh` }} />
+      ))}
+      <div ref={stage} className={css.stage}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          ref={root}
+          src="/landing/journey-root-wide.webp"
+          srcSet="/landing/journey-root-wide-1380.webp 1380w, /landing/journey-root-wide.webp 2760w"
+          sizes="(max-width: 1023px) 155vw, 78vw"
+          alt="3D illustration of skin cut open to show a hair, its follicle, oil gland, bulb and blood vessels"
+          width={2760}
+          height={5250}
+          className={css.root}
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          ref={top}
+          src="/landing/journey-hero.webp"
+          srcSet="/landing/journey-hero-1200.webp 1200w, /landing/journey-hero.webp 2400w"
+          sizes="(max-width: 1023px) 115vh, 76vw"
+          alt=""
+          width={2400}
+          height={1350}
+          fetchPriority="high"
+          className={css.top}
+        />
+        <div aria-hidden className={css.shade} />
+        <div ref={end} aria-hidden className={css.end} />
+        <div ref={pin} aria-hidden className={css.pin}>
+          <i />
+          <div className={css.label}>
+            <b />
+            <span />
           </div>
         </div>
-      </div>
-
-      {/* The picture sinks into the dark section that follows. */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[60svh] bg-[linear-gradient(to_top,#04100e_4%,rgb(4_16_14/0.82)_30%,rgb(4_16_14/0.4)_62%,transparent)]" />
-
-      <div className="relative -mt-[100svh]">
-        <div ref={heroRef} className="mx-auto flex min-h-[100svh] max-w-[1840px] flex-col justify-end px-[20px] pb-[48px] pt-[110px] sm:px-[28px] lg:justify-center lg:px-[48px] lg:pb-[40px]">
-          {hero}
-        </div>
-        {STEPS.map((s, i) => (
-          <article
-            key={s.id}
-            id={`step-${s.id}`}
-            ref={(el) => {
-              stepRefs.current[i] = el;
-            }}
-            className="mx-auto flex min-h-[125svh] max-w-[1840px] flex-col justify-end px-[20px] pb-[64px] sm:px-[28px] lg:justify-center lg:px-[48px] lg:pb-0"
-          >
-            <div className="max-w-[560px]">
-              <p className="text-[15px] font-semibold text-[#5df2a3]">{s.part}</p>
-              <h2 className="mt-[10px] text-balance text-[32px] font-bold leading-[1.08] tracking-[-0.035em] sm:text-[42px] lg:text-[clamp(40px,3.6vw,60px)]">{s.title}</h2>
-              <p className="mt-[16px] text-[16px] leading-[26px] text-white/85 lg:text-[18px] lg:leading-[29px]">{s.text}</p>
-              {s.points && (
-                <ul className="mt-[20px] divide-y divide-white/15 border-y border-white/15">
-                  {s.points.map((p) => (
-                    <li key={p} className="py-[11px] text-[15.5px] font-medium lg:text-[16.5px]">{p}</li>
-                  ))}
-                </ul>
-              )}
-              {s.fact && (
-                <p className="mt-[16px] text-[14.5px] leading-[22px] text-white/75">
-                  <span className="font-semibold text-white">About the {s.part.toLowerCase()}:</span> {s.fact}
-                </p>
-              )}
+        <div className={css.words}>
+          <div className={css.column}>
+            <div ref={(el) => { cards.current[0] = el; }} className={cn(css.card, css.hero, css.active)}>
+              <div aria-hidden className={css.glass} />
+              <div className={css.inner}>{hero}</div>
             </div>
-          </article>
-        ))}
+            {STEPS.map((s, i) => (
+              <article key={s.id} ref={(el) => { cards.current[i + 1] = el; }} className={css.card}>
+                <div aria-hidden className={css.glass} />
+                <div className={css.inner}>
+                  <p className={css.part}>{s.part}</p>
+                  <h2 className={css.title}>{s.title}</h2>
+                  <p className={css.text}>{s.text}</p>
+                  {s.points && (
+                    <ul className={css.points}>
+                      {s.points.map((p) => (
+                        <li key={p}>{p}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {s.fact && (
+                    <p className={css.fact}>
+                      <b>About the {s.part.toLowerCase()}:</b> {s.fact}
+                    </p>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );

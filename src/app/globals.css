@@ -309,31 +309,35 @@ table {
   caret-color: #fff;
   box-shadow: inset 0 0 0 100px #17231f;
 }
+/* The turning 3D hair on a green glow. On phones it sits behind the top of the form. */
 .auth-hair {
-  height: 52vh;
+  height: 56vh;
+  touch-action: pan-y;
+  cursor: grab;
+  background: radial-gradient(90% 70% at 50% 45%, #12473c, #0a2a24 55%, #04100e);
 }
+.auth-hair:active { cursor: grabbing; }
 .auth-hair::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgb(4 16 14 / 0.6), rgb(4 16 14 / 0.12) 14vh, #04100e 46vh);
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(4 16 14 / 0.55), rgb(4 16 14 / 0.05) 11vh, rgb(4 16 14 / 0.78) 25vh, #04100e 48vh);
 }
+.auth-canvas { position: absolute; inset: 0; width: 100%; height: 100%; animation: auth-fade 700ms ease-out both; }
+.auth-still { position: absolute; right: 0; left: 0; top: 0; margin: 0 auto; height: 100%; object-fit: contain; mask-image: radial-gradient(closest-side, #000 60%, transparent); }
 @media (min-width: 1024px) {
   .auth-hair {
     height: auto;
+    background: radial-gradient(60% 70% at 72% 45%, #12473c 0, #0a2a24 45%, #04100e 100%);
   }
-  .auth-hair::after {
-    background:
-      linear-gradient(90deg, #04100e 0, rgb(4 16 14 / 0.95) 36%, rgb(4 16 14 / 0.6) 56%, transparent 82%),
-      linear-gradient(0deg, rgb(4 16 14 / 0.6), transparent 30%);
-  }
+  .auth-hair::after { background: linear-gradient(0deg, #04100e, transparent 22%); }
+  .auth-still { left: auto; right: 4%; }
 }
+@keyframes auth-fade { from { opacity: 0; } }
 @keyframes auth-in {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
-}
-@keyframes auth-push {
-  to { transform: scale(1.1); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .auth-in > * {
@@ -342,12 +346,6 @@ table {
   .auth-in > :nth-child(2) { animation-delay: 60ms; }
   .auth-in > :nth-child(3) { animation-delay: 120ms; }
   .auth-in > :nth-child(n + 4) { animation-delay: 180ms; }
-  @media (min-width: 1024px) {
-    .auth-hair video {
-      transform-origin: 75% 70%;
-      animation: auth-push 26s ease-in-out infinite alternate;
-    }
-  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -450,3 +448,17 @@ body:has([data-soft]) { --color-surface: #f1f5f4; background: #f1f5f4; }
 .soft-switch::after { content: ""; display: block; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform 200ms; }
 .soft-switch:checked { background: var(--color-accent); }
 .soft-switch:checked::after { transform: translateX(22px); }
+/* Patient questions: the areas to tap on the head. */
+.head-area { cursor: pointer; fill: #5df2a3; fill-opacity: 0; stroke: #fff; stroke-width: 4; stroke-dasharray: 12 10; stroke-opacity: 0.8; transition: fill-opacity 250ms; }
+.head-area.head-all { stroke-opacity: 0; }
+.head-area.head-on { fill-opacity: 0.42; stroke: #5df2a3; stroke-width: 7; stroke-dasharray: none; stroke-opacity: 1; }
+@media (hover: hover) { .head-area:not(.head-on):hover { fill-opacity: 0.25; } }
+@keyframes head-pulse { 50% { fill-opacity: 0.2; } }
+@media (prefers-reduced-motion: no-preference) { .head-area.head-on { animation: head-pulse 1.8s ease-in-out infinite; } }
+
+/* ── Letters on the public pages: home, sign-in and sign-up ──
+   Round, bold headings and a matching text letter. The name beside the logo
+   keeps its own letters. */
+:is(.landing, .auth) { font-family: "Red Hat Text Variable", var(--font-sans); font-feature-settings: normal; }
+:is(.landing, .auth) :is(h1, h2) { font-family: "Red Hat Display Variable", var(--font-sans); font-weight: 800; letter-spacing: -0.03em; }
+:is(.landing, .auth) .brand-name { font-family: var(--font-sans); }

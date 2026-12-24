@@ -124,6 +124,11 @@ export const INTAKE_OPTIONS = {
   hairCare: ["Hair colour or dye", "Straightening or smoothening", "Tight hairstyles", "Daily heat styling", "Helmet daily", "None"],
 };
 
+/** "None" and "None known": they can't be combined with another answer. */
+export const isNone = (answer: string) => answer.startsWith("None");
+/** Answers shown only to women. */
+export const WOMEN_ONLY = ["After childbirth", "Irregular periods", "Acne or facial hair"];
+
 export const STATUS_TONE = {
   active: "ok",
   completed: "done",

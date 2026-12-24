@@ -17,7 +17,7 @@ export function DoctorProfile() {
       </div>
       {d ? (
         <div>
-          <h2 className="text-balance text-[34px] font-bold leading-[1.06] tracking-[-0.038em] text-[#0d2b27] sm:text-[44px] lg:text-[52px]">{d.name}</h2>
+          <h2 className="text-balance text-[34px] font-bold leading-[1.06] tracking-[-0.038em] text-[#0d2b27] sm:text-[44px] lg:text-[clamp(46px,3.7vw,72px)]">{d.name}</h2>
           <p className="mt-[10px] text-[18px] font-semibold text-accent">{d.qualifications}</p>
           <p className="mt-[2px] text-[17px] text-ink-2">{d.role}</p>
           <p className="mt-[20px] max-w-[620px] text-[17px] leading-[28px] text-ink-2">{d.bio}</p>
@@ -34,7 +34,7 @@ export function DoctorProfile() {
         </div>
       ) : (
         <div>
-          <h2 className="text-[34px] font-bold leading-[1.06] tracking-[-0.038em] text-[#0d2b27] sm:text-[44px] lg:text-[52px]">Your doctor&rsquo;s profile goes here.</h2>
+          <h2 className="text-[34px] font-bold leading-[1.06] tracking-[-0.038em] text-[#0d2b27] sm:text-[44px] lg:text-[clamp(46px,3.7vw,72px)]">Your doctor&rsquo;s profile goes here.</h2>
           <p className="mt-[16px] max-w-[620px] text-[17px] leading-[28px] text-ink-2">
             Needed: name, qualifications, role, a short introduction, registration number and a portrait photo. Only you can see this reminder. It stays hidden on the live site until the details are added.
           </p>

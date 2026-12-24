@@ -21,7 +21,8 @@ export default async function IntakePage({ params, searchParams }: { params: Pro
   const intakes = s.intakes.filter((x) => x.patientId === id).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
   const latest = intakes[0];
   const canEdit = CAN.enrol.includes(user.role);
-  const join = (a: string[]) => (a.length ? a.join(", ") : "–");
+  const join = (a: string[]) => (a.length ? a.join(", ") : <Unanswered />);
+  const yesNo = (a: string) => (a === "yes" ? "Yes" : a === "no" ? "No" : <Unanswered />);
 
   if (edit && canEdit) {
     return (
@@ -58,13 +59,13 @@ export default async function IntakePage({ params, searchParams }: { params: Pro
           <dl className="divide-y divide-line">
             <KV label="Chief concern">{latest.answers.chiefConcern}</KV>
             <KV label="Onset / duration">{latest.answers.onset} · {latest.answers.duration}</KV>
-            <KV label="Pattern noticed">{latest.answers.pattern || "Not sure"}</KV>
+            <KV label="Pattern noticed">{latest.answers.pattern || <Unanswered />}</KV>
             <KV label="Family history">{join(latest.answers.familyHistory)}</KV>
             <KV label="Recent illness">{join(latest.answers.recentIllness)}</KV>
-            {p.sex === "F" && <KV label="Childbirth, last 12 months">{latest.answers.childbirthLast12m === "yes" ? "Yes" : "No"}</KV>}
-            <KV label="Crash diet">{latest.answers.crashDiet === "yes" ? "Yes" : "No"}</KV>
+            {p.sex === "F" && <KV label="Childbirth, last 12 months">{yesNo(latest.answers.childbirthLast12m)}</KV>}
+            <KV label="Crash diet">{yesNo(latest.answers.crashDiet)}</KV>
             <KV label="Thyroid / PCOS symptoms">{join(latest.answers.thyroidPcos)}</KV>
-            <KV label="Medicines">{latest.answers.medicines || "–"}</KV>
+            <KV label="Medicines">{latest.answers.medicines || <Unanswered />}</KV>
             <KV label="Scalp symptoms">{join(latest.answers.scalpSymptoms)}</KV>
             <KV label="Hair-care habits">{join(latest.answers.hairCare)}</KV>
             {latest.answers.notes && <KV label="Notes">{latest.answers.notes}</KV>}
@@ -74,4 +75,8 @@ export default async function IntakePage({ params, searchParams }: { params: Pro
       )}
     </Panel>
   );
+}
+
+function Unanswered() {
+  return <span className="text-ink-3">Not answered</span>;
 }

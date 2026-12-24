@@ -11,6 +11,7 @@ import { activePlan, dosesDue, hasConsent } from "@/lib/hair";
 import { failPath, readIntake, storeUploadedPhoto } from "@/lib/writes";
 import { fmtDate, isoDay, str } from "@/lib/utils";
 import type { ConsentPurpose, PhotoView } from "@/lib/types";
+import type { FormResult } from "@/components/ui/side-panel";
 
 function fail(path: string, message: string): never {
   redirect(failPath(path, message));
@@ -67,10 +68,10 @@ export async function savePatientPhoto(fd: FormData) {
   redirect("/app/photos");
 }
 
-export async function submitPatientIntake(fd: FormData) {
+export async function submitPatientIntake(_prev: FormResult, fd: FormData): Promise<FormResult> {
   const { user, patientId } = await authorizePatient();
   const answers = readIntake(fd);
-  if (!answers.chiefConcern || !answers.onset || !answers.duration) fail("/app/questionnaire", "Please answer the first three questions.");
+  if (!answers.chiefConcern || !answers.onset || !answers.duration) return { error: "Please answer the questions marked *." };
   await tx((s) => {
     s.intakes.push({ id: nextId(s, "intakes"), patientId, source: "app", submittedAt: new Date().toISOString(), answers });
     audit(s, { by: user.name, action: "Questionnaire submitted", patientId, detail: "From the patient app" });

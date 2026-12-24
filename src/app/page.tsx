@@ -1,3 +1,5 @@
+import "@fontsource-variable/red-hat-display";
+import "@fontsource-variable/red-hat-text";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -10,6 +12,7 @@ import { MobileMenu } from "@/components/landing/mobile-menu";
 import { ProductTour } from "@/components/landing/product-tour";
 import { CompareSlider } from "@/components/landing/compare-slider";
 import { RootJourney } from "@/components/landing/root-journey";
+import journey from "@/components/landing/root-journey.module.css";
 import { LANDING } from "@/lib/landing-config";
 import { cn } from "@/lib/utils";
 
@@ -55,20 +58,18 @@ export default async function Home() {
   if (user) redirect(user.mustChangePassword ? "/account?first=1" : landingFor(user.role));
 
   return (
-    <div className="min-h-[100dvh] overflow-x-clip bg-surface text-ink">
+    <div className="landing min-h-[100dvh] overflow-x-clip bg-surface text-ink">
       <Nav />
 
       <main className="relative">
         <RootJourney
           hero={
-            <div className="max-w-[760px]">
-              <h1 className="text-balance text-[46px] font-bold leading-[1] tracking-[-0.045em] sm:text-[64px] lg:text-[clamp(60px,6.2vw,112px)]">
-                Get to the root of hair fall.
-              </h1>
-              <p className="mt-[22px] max-w-[540px] text-[17px] leading-[27px] text-white/85 lg:text-[20px] lg:leading-[32px]">
+            <>
+              <h1 className={journey.title}>Get to the root of hair fall.</h1>
+              <p className={journey.text}>
                 Clinic software and a patient app for hair and scalp care. Every photo, plan and review in one record.
               </p>
-              <div className="mt-[30px] flex flex-wrap items-center gap-[12px]">
+              <div className="mt-[24px] flex flex-wrap items-center gap-[12px]">
                 <Link href="/register" className={cn(cta, "bg-[#5df2a3] text-[#04201a] hover:bg-[#86f7bb]")}>Create your clinic account</Link>
                 <a href="#step-before" className={cn(cta, "border border-white/45 text-white hover:border-white hover:bg-white/10")}>
                   Follow the hair <ArrowDown className="size-[18px]" aria-hidden />
@@ -77,15 +78,15 @@ export default async function Home() {
               <Link href="/login?tab=patient" className="mt-[20px] inline-flex min-h-[44px] items-center gap-[8px] text-[15px] font-medium text-white/85 underline decoration-white/40 underline-offset-4 hover:text-white">
                 A patient? Open your patient app
               </Link>
-            </div>
+            </>
           }
         />
 
         <section id="results" className="relative -mt-[2px] scroll-mt-[72px] bg-[linear-gradient(to_bottom,#04100e_35%,#0b2b26)] text-white">
           <div className="mx-auto grid max-w-[1840px] items-center gap-[36px] px-[20px] py-[72px] sm:px-[28px] lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-[72px] lg:px-[48px] lg:py-[112px]">
           <div>
-            <h2 className="max-w-[900px] text-balance text-[34px] font-bold leading-[1.06] tracking-[-0.038em] sm:text-[44px] lg:text-[52px]">Progress you can both see.</h2>
-            <p className="mt-[16px] max-w-[620px] text-[17px] leading-[27px] text-white/85">The same view, lined up, months apart. The doctor chooses which photos to share and adds a note, so the patient sees what changed and why the plan matters.</p>
+            <h2 className="max-w-[900px] text-balance text-[34px] font-bold leading-[1.06] tracking-[-0.038em] sm:text-[44px] lg:text-[clamp(46px,3.7vw,72px)]">Progress you can both see.</h2>
+            <p className="mt-[16px] max-w-[620px] text-[17px] leading-[27px] lg:text-[19px] lg:leading-[30px] text-white/85">The same view, lined up, months apart. The doctor chooses which photos to share and adds a note, so the patient sees what changed and why the plan matters.</p>
           </div>
           <div className="w-full max-w-[820px] lg:justify-self-end">
             <CompareSlider
@@ -100,8 +101,8 @@ export default async function Home() {
         <section id="learn" className="relative -mt-[2px] scroll-mt-[72px] bg-[#0b2b26] py-[72px] text-white lg:py-[112px]">
           <div className="mx-auto max-w-[1840px] px-[20px] sm:px-[28px] lg:px-[48px]">
             <div>
-              <h2 className="max-w-[900px] text-balance text-[34px] font-bold leading-[1.06] tracking-[-0.038em] sm:text-[48px] lg:text-[60px]">Hair fall, explained in 33 seconds.</h2>
-              <p className="mt-[16px] max-w-[620px] text-[17px] leading-[27px] text-white/85">A short film you can show patients in the waiting room. A voice explains each step, and the main points are on screen too.</p>
+              <h2 className="max-w-[900px] text-balance text-[34px] font-bold leading-[1.06] tracking-[-0.038em] sm:text-[48px] lg:text-[clamp(46px,3.7vw,72px)]">Hair fall, explained in 33 seconds.</h2>
+              <p className="mt-[16px] max-w-[620px] text-[17px] leading-[27px] lg:text-[19px] lg:leading-[30px] text-white/85">A short film you can show patients in the waiting room. A voice explains each step, and the main points are on screen too.</p>
             </div>
             <div className="mt-[36px] grid gap-[36px] xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] xl:gap-[56px]">
               <div>
@@ -115,8 +116,8 @@ export default async function Home() {
                   <li key={l.src} className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-[18px] md:grid-cols-1 md:content-start xl:grid-cols-[180px_minmax(0,1fr)] xl:content-normal">
                     <Image src={l.src} alt={l.alt} width={1000} height={750} className="h-auto w-full rounded-[12px]" />
                     <div>
-                      <h3 className="text-[18px] font-semibold tracking-[-0.02em]">{l.title}</h3>
-                      <p className="mt-[4px] text-[15px] leading-[23px] text-white/80">{l.text}</p>
+                      <h3 className="text-[19px] font-semibold">{l.title}</h3>
+                      <p className="mt-[4px] text-[16px] leading-[24px] text-white/85">{l.text}</p>
                     </div>
                   </li>
                 ))}
@@ -153,8 +154,8 @@ export default async function Home() {
                     <Icon className="size-[19px]" aria-hidden />
                   </span>
                   <span>
-                    <span className="block text-[16px] font-semibold text-[#0d2b27]">{t}</span>
-                    <span className="block text-[14.5px] leading-[22px] text-ink-2">{d}</span>
+                    <span className="block text-[17px] font-semibold text-[#0d2b27] lg:text-[19px]">{t}</span>
+                    <span className="block text-[15.5px] leading-[23px] text-ink-2 lg:text-[17px] lg:leading-[25px]">{d}</span>
                   </span>
                 </li>
               ))}
@@ -168,8 +169,8 @@ export default async function Home() {
             <Bezel>
               <div className="grid gap-[36px] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center">
                 <div>
-                  <h2 className="text-[30px] font-bold leading-[1.12] tracking-[-0.035em] text-[#0d2b27] sm:text-[38px]">Patient photos are sensitive. We treat them that way.</h2>
-                  <p className="mt-[14px] text-[15.5px] leading-[25px] text-ink-2">
+                  <h2 className="text-balance text-[30px] font-bold leading-[1.1] text-[#0d2b27] sm:text-[38px] lg:text-[clamp(38px,2.7vw,52px)]">Patient photos are sensitive. We treat them that way.</h2>
+                  <p className="mt-[14px] text-[16.5px] leading-[26px] text-ink-2 lg:text-[18px] lg:leading-[28px]">
                     Built for India&rsquo;s DPDP Act from day one: consent per purpose, logged exports, erasure and breach
                     reporting. AI that would grade or measure hair is held back until it has a regulatory assessment.
                   </p>
@@ -183,8 +184,8 @@ export default async function Home() {
                   ].map(({ icon: Icon, t, d }) => (
                     <div key={t} className={cn("rounded-[20px] bg-surface p-[18px]", inset)}>
                       <Icon className="size-[20px] text-accent" aria-hidden />
-                      <div className="mt-[10px] text-[15px] font-semibold text-[#0d2b27]">{t}</div>
-                      <div className="mt-[2px] text-[13.5px] leading-[20px] text-ink-2">{d}</div>
+                      <div className="mt-[10px] text-[17px] font-semibold text-[#0d2b27]">{t}</div>
+                      <div className="mt-[2px] text-[15.5px] leading-[23px] text-ink-2">{d}</div>
                     </div>
                   ))}
                 </div>
@@ -213,8 +214,8 @@ export default async function Home() {
         <section id="demo" className="scroll-mt-[72px] bg-[#0b2b26] py-[72px] text-white lg:py-[112px]">
           <div className="mx-auto grid max-w-[1840px] items-start gap-[36px] px-[20px] sm:px-[28px] lg:grid-cols-2 lg:gap-[72px] lg:px-[48px]">
             <div>
-              <h2 className="max-w-[640px] text-balance text-[34px] font-bold leading-[1.06] tracking-[-0.038em] sm:text-[48px] lg:text-[60px]">See it with your own clinic in mind.</h2>
-              <p className="mt-[16px] max-w-[520px] text-[17px] leading-[27px] text-white/85">Tell us where to reach you. We&rsquo;ll call to arrange a demo and answer your questions.</p>
+              <h2 className="max-w-[640px] text-balance text-[34px] font-bold leading-[1.06] tracking-[-0.038em] sm:text-[48px] lg:text-[clamp(46px,3.7vw,72px)]">See it with your own clinic in mind.</h2>
+              <p className="mt-[16px] max-w-[520px] text-[17px] leading-[27px] lg:text-[19px] lg:leading-[30px] text-white/85">Tell us where to reach you. We&rsquo;ll call to arrange a demo and answer your questions.</p>
               {LANDING.whatsapp && (
                 <a href={`https://wa.me/${LANDING.whatsapp}`} target="_blank" rel="noopener noreferrer" className={cn(cta, "mt-[28px] border border-white/45 text-white hover:border-white hover:bg-white/10")}>
                   Message us on WhatsApp
@@ -228,7 +229,7 @@ export default async function Home() {
 
       <footer className="bg-[#04100e] text-white">
         <div className="mx-auto max-w-[1840px] px-[20px] pb-[36px] pt-[72px] sm:px-[28px] lg:px-[48px] lg:pt-[112px]">
-          <h2 className="max-w-[900px] text-balance text-[38px] font-bold leading-[1.04] tracking-[-0.042em] sm:text-[56px] lg:text-[76px]">Give every patient a clear picture.</h2>
+          <h2 className="max-w-[900px] text-balance text-[38px] font-bold leading-[1.04] tracking-[-0.042em] sm:text-[56px] lg:text-[clamp(60px,4.8vw,92px)]">Give every patient a clear picture.</h2>
           <div className="mt-[30px] flex flex-wrap gap-[12px]">
             <Link href="/register" className={cn(cta, "bg-[#5df2a3] text-[#04201a] hover:bg-[#86f7bb]")}>Create your clinic account</Link>
             <a href="#demo" className={cn(cta, "border border-white/45 text-white hover:border-white hover:bg-white/10")}>Request a demo</a>
@@ -236,7 +237,7 @@ export default async function Home() {
           <div className="mt-[72px] flex flex-col gap-[14px] border-t border-white/20 pt-[24px] text-[14.5px] text-white/80 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-[10px]">
               <Image src="/brand/rf-logo.png" alt="" width={28} height={28} />
-              <span>A product of RF Health</span>
+              <span className="brand-name">A product of RF Health</span>
             </div>
             <div className="flex flex-wrap gap-x-[22px] gap-y-[6px]">
               <Link href="/login" className="py-[6px] hover:text-white">Clinic sign-in</Link>
@@ -258,7 +259,7 @@ function Nav() {
       <nav aria-label="Main" className="relative mx-auto flex h-[68px] max-w-[1840px] items-center gap-[10px] px-[20px] sm:px-[28px] lg:px-[48px]">
         <Link href="/" className="flex items-center gap-[10px]" aria-label="RF Health Hair & Scalp, home">
           <Image src="/brand/rf-logo.png" alt="" width={38} height={38} priority />
-          <span className="leading-tight">
+          <span className="brand-name leading-tight">
             <span className="block text-[15.5px] font-bold tracking-[-0.02em]">RF Health</span>
             <span className="block text-[12px] font-medium text-[#5df2a3]">Hair &amp; Scalp</span>
           </span>
@@ -287,8 +288,8 @@ function Nav() {
 function SectionHead({ title, text }: { title: string; text?: string }) {
   return (
     <div className="max-w-[900px]">
-      <h2 className="text-balance text-[34px] font-bold leading-[1.06] tracking-[-0.038em] text-[#0d2b27] sm:text-[44px] lg:text-[52px]">{title}</h2>
-      {text && <p className="mt-[16px] max-w-[620px] text-[17px] leading-[27px] text-ink-2">{text}</p>}
+      <h2 className="text-balance text-[34px] font-bold leading-[1.06] tracking-[-0.038em] text-[#0d2b27] sm:text-[44px] lg:text-[clamp(46px,3.7vw,72px)]">{title}</h2>
+      {text && <p className="mt-[16px] max-w-[620px] text-[17px] leading-[27px] lg:text-[19px] lg:leading-[30px] text-ink-2">{text}</p>}
     </div>
   );
 }

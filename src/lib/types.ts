@@ -106,7 +106,8 @@ export interface IntakeAnswers {
   familyHistory: string[];
   recentIllness: string[];
   childbirthLast12m: "yes" | "no" | "na";
-  crashDiet: "yes" | "no";
+  /** Empty when not answered. */
+  crashDiet: "yes" | "no" | "";
   thyroidPcos: string[];
   medicines: string;
   scalpSymptoms: string[];

@@ -1,3 +1,5 @@
+import "@fontsource-variable/red-hat-display";
+import "@fontsource-variable/red-hat-text";
 import Image from "next/image";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
@@ -5,15 +7,15 @@ import { cn } from "@/lib/utils";
 import { AuthBackdrop } from "./auth-backdrop";
 import { authControl } from "./styles";
 
-/* ---------- Page layout: the form on the left, moving hair behind ---------- */
+/* ---------- Page layout: the form on the left, the turning 3D hair beside it ---------- */
 
 export function AuthShell({ wide, children }: { wide?: boolean; children: React.ReactNode }) {
   return (
     <main className="auth relative isolate flex min-h-dvh flex-col overflow-hidden px-[20px] pb-[40px] pt-[20px] sm:px-[40px] lg:px-[60px] lg:pt-[32px]">
-      <AuthBackdrop />
+      <AuthBackdrop formEnd={wide ? 680 : 540} />
       <Link href="/" className="flex w-fit items-center gap-[14px] rounded-[10px]">
         <Image src="/brand/rf-logo.png" alt="" width={52} height={52} priority className="size-[44px] rounded-[9px] lg:size-[52px]" />
-        <span>
+        <span className="brand-name">
           <span className="block text-[20px] font-bold leading-[1.15] tracking-[-0.03em]">RF Health</span>
           <span className="block text-[14.5px] font-medium text-accent">Hair &amp; Scalp</span>
         </span>
@@ -29,7 +31,7 @@ export function AuthCard({ title, subtitle, children, className }: { title: stri
   return (
     <div className={cn("auth-in", className)}>
       <h1 className="text-balance text-[clamp(38px,4vw,60px)] font-bold leading-[1.05] tracking-[-0.045em]">{title}</h1>
-      {subtitle && <p className="mt-[12px] max-w-[46ch] text-[16.5px] leading-[24px] text-ink-2">{subtitle}</p>}
+      {subtitle && <p className="mt-[12px] max-w-[46ch] text-[17.5px] leading-[26px] text-ink-2">{subtitle}</p>}
       {children}
     </div>
   );
@@ -37,7 +39,7 @@ export function AuthCard({ title, subtitle, children, className }: { title: stri
 
 export function AuthLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="mb-[8px] block text-[14.5px] font-semibold text-ink">
+    <label htmlFor={htmlFor} className="mb-[8px] block text-[15.5px] font-semibold text-ink">
       {children}
     </label>
   );
@@ -93,7 +95,7 @@ export function TopLink({ href, children, icon: Icon }: { href: string; children
 
 export function Checkbox({ name, label, required }: { name: string; label: React.ReactNode; required?: boolean }) {
   return (
-    <label className="flex cursor-pointer items-start gap-[10px] text-[14.5px] leading-[20px] text-ink-2">
+    <label className="flex cursor-pointer items-start gap-[10px] text-[15.5px] leading-[21px] text-ink-2">
       <input type="checkbox" name={name} required={required} className="mt-[1px] size-[18px] shrink-0 cursor-pointer rounded-[4px] accent-[#5df2a3]" />
       <span>{label}</span>
     </label>
@@ -102,5 +104,5 @@ export function Checkbox({ name, label, required }: { name: string; label: React
 
 /** Links under a form: "New here? Create your account". */
 export function AuthFoot({ children }: { children: React.ReactNode }) {
-  return <div className="mt-[22px] space-y-[6px] text-[15px] text-ink-2 [&_a]:font-semibold [&_a]:text-accent hover:[&_a]:underline">{children}</div>;
+  return <div className="mt-[22px] space-y-[6px] text-[16px] text-ink-2 [&_a]:font-semibold [&_a]:text-accent hover:[&_a]:underline">{children}</div>;
 }
