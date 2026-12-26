@@ -2,7 +2,7 @@ import Link from "next/link";
 import { UserPlus } from "lucide-react";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { declineReferral } from "@/app/actions/patients";
 import { PageHeader, Panel, EmptyState } from "@/components/ui/panel";
 import { StatusBadge } from "@/components/ui/badge";
@@ -19,7 +19,7 @@ export default async function ReferralsPage() {
   const s = await db();
   const pending = s.skinReferrals.filter((r) => r.status === "pending").sort((a, b) => b.referredAt.localeCompare(a.referredAt));
   const closed = s.skinReferrals.filter((r) => r.status !== "pending").sort((a, b) => b.referredAt.localeCompare(a.referredAt));
-  const canEnrol = CAN.enrol.includes(user.role);
+  const canEnrol = can(user, "enrol");
 
   return (
     <>

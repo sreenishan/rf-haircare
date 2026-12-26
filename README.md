@@ -40,9 +40,10 @@ npm run dev
 ## First run
 
 1. Open the app and click **Sign up**. The **first** account created becomes the **clinic owner** (users, settings, billing). Do this right after installing: on a server others can reach, whoever signs up first owns the clinic.
-2. As the owner, set the clinic name, address and phone under **Clinic Settings**.
+2. As the owner, set the clinic name, address and phone under **Clinic Settings**. **Add a clinic** there if you have more than one; each has its own patients, team and clinic code.
 3. Doctors and staff sign up themselves with the **clinic code** shown under **Users**, or the owner adds them under **Users** with a temporary password (they must choose their own at first sign-in).
-4. A doctor fills **Clinical Templates** (diagnoses, scalp findings, lab panels, regimens, session packages, products, what-to-expect notes). The case sheet, package sale and the app's shop use these lists.
+4. Under **Users**, open a person to choose where they work and **What they can do**. Doctors fill their profile and signature under **My account** and mark days away under **Doctors' Leave**.
+5. A doctor fills **Clinical Templates** (diagnoses, scalp findings, lab panels, regimens, session packages, products, what-to-expect notes). The case sheet, package sale and the app's shop use these lists.
 
 ## Sign-in and security
 

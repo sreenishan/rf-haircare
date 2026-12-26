@@ -8,6 +8,7 @@ import { authorizePatient, endAllSessions, startSession } from "@/lib/auth";
 import { flash } from "@/lib/flash";
 import { CONSENT_LABEL, HOME_VIEW, VIEW_LABEL, homeViews } from "@/lib/constants";
 import { activePlan, dosesDue, hasConsent } from "@/lib/hair";
+import { awayForPatient } from "@/lib/leave";
 import { failPath, readIntake, storeUploadedPhoto } from "@/lib/writes";
 import { fmtDate, isoDay, str } from "@/lib/utils";
 import type { ConsentPurpose, PhotoView } from "@/lib/types";
@@ -136,7 +137,8 @@ export async function bookOwnSession(fd: FormData) {
   const d = new Date(`${date}T${time}:00`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^(1[0-9]|09):(00|30)$/.test(time) || Number.isNaN(d.getTime())) fail("/app/shop", "Choose a date and a clinic slot.");
   if (d.getTime() < Date.now() + 3_600_000 || d.getTime() > Date.now() + 60 * 86_400_000) fail("/app/shop", "Choose a time from tomorrow up to 60 days ahead.");
-  if (d.getDay() === 0) fail("/app/shop", "The clinic is closed on Sundays.");
+  const gone = awayForPatient(await db(), patientId, date, time, 45);
+  if (gone) fail("/app/shop", gone);
   await tx((s) => {
     const x = s.treatmentSessions.find((t) => t.id === id && t.patientId === patientId && t.status !== "done");
     if (!x) return;

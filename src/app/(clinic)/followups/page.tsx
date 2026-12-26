@@ -2,7 +2,7 @@ import Link from "next/link";
 import { MessageCircle, Phone, Search } from "lucide-react";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { CAUSE_LABEL, doseBook, followUpTeam, followUps, journeyOf, type FollowItem, type Group, type JourneyDay, type Reason } from "@/lib/followups";
 import { ROLE_LABEL } from "@/lib/constants";
 import { weekOfCare } from "@/lib/hair";
@@ -108,7 +108,7 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
               .map((g) => {
                 const rows = items.filter((x) => x.group === g);
                 const row = (x: FollowItem) => (
-                  <Row key={x.p.id} x={x} role={user.role} me={user.id} days={journeyOf(s, x.p, book, long ? 84 : 28)} doctor={s.users.find((u) => u.id === x.p.doctorId)?.name ?? ""} startOpen={sp.open === String(x.p.id)} clinic={s.settings.clinicName} lastEntry={s.followUps.filter((f) => f.patientId === x.p.id).at(-1)} />
+                  <Row key={x.p.id} x={x} role={user.role} canFollow={can(user, "followUps")} me={user.id} days={journeyOf(s, x.p, book, long ? 84 : 28)} doctor={s.users.find((u) => u.id === x.p.doctorId)?.name ?? ""} startOpen={sp.open === String(x.p.id)} clinic={s.settings.clinicName} lastEntry={s.followUps.filter((f) => f.patientId === x.p.id).at(-1)} />
                 );
                 return (
                   rows.length > 0 && (
@@ -135,10 +135,10 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
 
 type Entry = { id: number; byId?: number; at: string; result: string };
 
-function Row({ x, role, me, days, doctor, startOpen, clinic, lastEntry }: { x: FollowItem; role: Role; me: number; days: JourneyDay[]; doctor: string; startOpen: boolean; clinic: string; lastEntry?: Entry }) {
+function Row({ x, role, canFollow, me, days, doctor, startOpen, clinic, lastEntry }: { x: FollowItem; role: Role; canFollow: boolean; me: number; days: JourneyDay[]; doctor: string; startOpen: boolean; clinic: string; lastEntry?: Entry }) {
   const { p } = x;
   const phone = p.phone.replace(/\D/g, "").slice(-10);
-  const canAct = CAN.followUps.includes(role) && (role === "doctor" ? x.group !== "done" : x.group === "call" || x.group === "later");
+  const canAct = canFollow && (role === "doctor" ? x.group !== "done" : x.group === "call" || x.group === "later");
   const mainJob = role === "doctor" ? x.group === "doctor" : role === "staff" && x.group === "call";
   const canUndo = lastEntry && lastEntry.byId === me && lastEntry.result !== "visit" && Date.now() - new Date(lastEntry.at).getTime() < 30 * 60_000;
   const history = days.flatMap((d) => d.events.map((e) => ({ ...e, date: d.date }))).reverse();

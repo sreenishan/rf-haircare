@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { doctorsHere, worksAt } from "@/lib/clinics";
+import { can } from "@/lib/access";
 import { enrolPatient } from "@/app/actions/patients";
+import { DuplicateCheck } from "@/components/patients/duplicate-check";
 import { PageHeader, Panel } from "@/components/ui/panel";
 import { Field, FieldGrid, FormSection, Input, Select } from "@/components/ui/field";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -20,8 +22,8 @@ export default async function NewPatientPage({ searchParams }: { searchParams: P
   // Enrolling someone who came for a booked first visit: start from the booking.
   const appt = !ref && appointment ? s.appointments.find((a) => a.id === Number(appointment) && (a.status === "arrived" || a.status === "booked")) : undefined;
   const pre = ref ?? (appt ? { name: appt.name, age: appt.age, sex: appt.sex, phone: appt.phone, city: appt.city } : undefined);
-  const doctors = s.users.filter((u) => u.role === "doctor" && u.active);
-  const allowed = CAN.enrol.includes(user.role);
+  const doctors = doctorsHere(s, ref?.clinicId ?? appt?.clinicId);
+  const allowed = can(user, "enrol");
 
   return (
     <>
@@ -76,6 +78,7 @@ export default async function NewPatientPage({ searchParams }: { searchParams: P
                   <Input name="abha" placeholder="91-1234-5678-9012" pattern="\d{2}-\d{4}-\d{4}-\d{4}" />
                 </Field>
               </FieldGrid>
+              <DuplicateCheck />
             </FormSection>
 
             <FormSection title="Hair service">
@@ -88,11 +91,19 @@ export default async function NewPatientPage({ searchParams }: { searchParams: P
                     <option value="patchy">Patchy, alopecia areata (SALT)</option>
                   </Select>
                 </Field>
+                {!ref && !appt && s.clinics.length > 1 && (
+                  <Field label="Clinic" required span={4}>
+                    <Select name="clinicId" required defaultValue="">
+                      <option value="" disabled>Choose</option>
+                      {s.clinics.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </Select>
+                  </Field>
+                )}
                 <Field label="Treating doctor" required span={4}>
                   <Select name="doctorId" required defaultValue={appt?.doctorId && doctors.some((d) => d.id === appt.doctorId) ? String(appt.doctorId) : user.role === "doctor" ? String(user.id) : ""}>
                     <option value="" disabled>Choose</option>
                     {doctors.map((d) => (
-                      <option key={d.id} value={d.id}>{d.name}</option>
+                      <option key={d.id} value={d.id}>{d.name}{!ref && !appt && s.clinics.length > 1 && ` (${s.clinics.filter((c) => worksAt(d, c.id)).map((c) => c.name).join(", ")})`}</option>
                     ))}
                   </Select>
                 </Field>

@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { audit, nextId, tx } from "@/lib/store";
 import { authorize, authorizePatient } from "@/lib/auth";
-import { CAN } from "@/lib/access";
 import { flash } from "@/lib/flash";
 import { CAUSE_LABEL, followUpFor } from "@/lib/followups";
 import { hasConsent } from "@/lib/hair";
@@ -29,7 +28,7 @@ function callAgain(choice: string): Date | undefined {
 
 /** Saves what came out of a call, or the doctor's answer. "Booked a visit" books it as well. */
 export async function saveFollowUp(_prev: FormResult, fd: FormData): Promise<FormResult> {
-  const user = await authorize(CAN.followUps);
+  const user = await authorize("followUps");
   const patientId = Number(str(fd, "patientId"));
   const result = str(fd, "result") as FollowUp["result"];
   const note = str(fd, "note").slice(0, 500);
@@ -100,7 +99,7 @@ export async function saveFollowUp(_prev: FormResult, fd: FormData): Promise<For
 
 /** Takes back the newest entry of this patient, if the same person saved it in the last 30 minutes. A booked visit is changed under Reviews. */
 export async function undoFollowUp(_prev: FormResult, fd: FormData): Promise<FormResult> {
-  const user = await authorize(CAN.followUps);
+  const user = await authorize("followUps");
   const id = Number(str(fd, "id"));
   const name = await tx((s) => {
     const f = s.followUps.find((x) => x.id === id && x.byId === user.id && x.result !== "visit" && Date.now() - new Date(x.at).getTime() < 30 * 60_000);

@@ -1,8 +1,11 @@
 import { db } from "@/lib/store";
 import { saveSettings } from "@/app/actions/settings";
+import { requireUser } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { ClinicsCard } from "@/components/settings/clinics-card";
 import { DaysPicker } from "@/components/settings/days-picker";
 import { SendForm } from "@/components/ui/side-panel";
-import { Card, CardHead, SoftField, SoftPage, softPrimary } from "@/components/ui/soft";
+import { Card, CardHead, SoftPage, softPrimary } from "@/components/ui/soft";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -11,20 +14,19 @@ export const metadata = { title: "Clinic settings" };
 const muted = "text-[15px] text-[#2f5242]";
 
 export default async function SettingsPage() {
-  const st = (await db()).settings;
+  const user = await requireUser();
+  const s = await db();
+  const st = s.settings;
+  const clinics = s.clinics.map((c) => ({
+    ...c,
+    patients: s.patients.filter((p) => p.clinicId === c.id && p.status !== "erased").length,
+    people: s.users.filter((u) => u.active && (u.role === "doctor" || u.role === "staff") && u.clinicIds?.includes(c.id)).length,
+  }));
   return (
-    <SoftPage title="Clinic settings" text="Your details, photo reminders and exports." actions={<button type="submit" form="settings" className={cn(softPrimary, "max-sm:hidden")}>Save changes</button>}>
-      <SendForm id="settings" action={saveSettings} submit="Save changes" className="gap-[18px]" buttonClass="sm:hidden">
-        <div className="grid items-start gap-[18px] xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-          <Card>
-            <CardHead title="Clinic details" />
-            <div className="grid gap-[16px] px-[20px] pb-[22px]">
-              <p className={muted}>Printed on invoices, prescriptions and reports.</p>
-              <SoftField label="Clinic name" name="clinicName" defaultValue={st.clinicName} required minLength={3} maxLength={80} />
-              <SoftField label="Phone" name="clinicPhone" type="tel" defaultValue={st.clinicPhone} maxLength={30} />
-              <SoftField label="Address" name="clinicAddress" defaultValue={st.clinicAddress} maxLength={160} />
-            </div>
-          </Card>
+    <SoftPage title="Clinic settings" text="Clinic details, photo reminders and exports." actions={<button type="submit" form="settings" className={cn(softPrimary, "max-sm:hidden")}>Save changes</button>}>
+      <div className="grid items-start gap-[18px] xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <ClinicsCard clinics={clinics} owner={can(user, "users")} />
+        <SendForm id="settings" action={saveSettings} submit="Save changes" className="gap-[18px]" buttonClass="sm:hidden">
           <div className="grid min-w-0 gap-[18px]">
             <Card delay={60}>
               <CardHead title="Home photos" />
@@ -44,8 +46,8 @@ export default async function SettingsPage() {
               </label>
             </Card>
           </div>
-        </div>
-      </SendForm>
+        </SendForm>
+      </div>
     </SoftPage>
   );
 }

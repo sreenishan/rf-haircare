@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { packagePaid, packageSessionsDone } from "@/lib/hair";
 import { createPackage } from "@/app/actions/billing";
 import { TakePayment } from "@/components/billing/pay-panel";
@@ -23,9 +23,9 @@ export default async function PatientSessionsPage({ params, searchParams }: { pa
   const s = await db();
   const p = s.patients.find((x) => x.id === id)!;
   const pkgs = s.packages.filter((k) => k.patientId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const canSell = [...CAN.billing, "doctor"].includes(user.role);
-  const canPay = CAN.billing.includes(user.role);
-  const canSession = CAN.sessions.includes(user.role);
+  const canSell = can(user, "packages");
+  const canPay = can(user, "billing");
+  const canSession = can(user, "sessions");
   const back = `/patients/${id}/sessions`;
 
   return (

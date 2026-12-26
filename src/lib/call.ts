@@ -1,5 +1,6 @@
 import "server-only";
 import { q } from "./pg";
+import { worksAt } from "./clinics";
 import type { User } from "./types";
 
 /**
@@ -8,7 +9,7 @@ import type { User } from "./types";
  * Rooms: "r12" is review 12, "v5" is appointment 5.
  */
 export type Side = "doctor" | "patient";
-export type SignedIn = Pick<User, "id" | "role" | "patientId">;
+export type SignedIn = Pick<User, "id" | "role" | "patientId" | "clinicIds">;
 
 /** Someone who has not asked for messages for this long has left. */
 const GONE = "15 seconds";
@@ -19,16 +20,16 @@ export const EARLY_MINUTES = 30;
 export async function sideIn(room: string, user: SignedIn): Promise<Side | null> {
   const m = /^([rv])(\d{1,9})$/.exec(room);
   if (!m || (user.role !== "doctor" && user.role !== "patient")) return null;
-  const [r] = await q<{ patient_id: number; ok: boolean; soon: boolean }>(
+  const [r] = await q<{ patient_id: number; clinic_id: number; ok: boolean; soon: boolean }>(
     m[1] === "r"
-      ? "SELECT r.patient_id, r.mode = 'online' AND r.status = 'scheduled' AND p.status = 'active' AS ok, r.due_date = current_date AS soon FROM reviews r JOIN patients p ON p.id = r.patient_id WHERE r.id = $1"
-      : `SELECT a.patient_id, a.mode = 'online' AND a.status IN ('booked', 'arrived') AND p.status = 'active' AS ok,
+      ? "SELECT r.patient_id, p.clinic_id, r.mode = 'online' AND r.status = 'scheduled' AND p.status = 'active' AS ok, r.due_date = current_date AS soon FROM reviews r JOIN patients p ON p.id = r.patient_id WHERE r.id = $1"
+      : `SELECT a.patient_id, a.clinic_id, a.mode = 'online' AND a.status IN ('booked', 'arrived') AND p.status = 'active' AS ok,
                 now() BETWEEN a.scheduled_at - interval '${EARLY_MINUTES} minutes' AND a.scheduled_at + interval '12 hours' AS soon
          FROM appointments a JOIN patients p ON p.id = a.patient_id WHERE a.id = $1`,
     [Number(m[2])]
   );
   if (!r?.ok) return null;
-  if (user.role === "doctor") return "doctor";
+  if (user.role === "doctor") return worksAt(user, r.clinic_id) ? "doctor" : null;
   return r.patient_id === user.patientId && r.soon ? "patient" : null;
 }
 
@@ -77,10 +78,10 @@ export async function whoIsWaiting(user: SignedIn): Promise<{ room: string; name
      LEFT JOIN users d ON d.id = coalesce(a.doctor_id, p.doctor_id)
      WHERE c.side = $2 AND c.seen_at > now() - interval '${GONE}'
        AND (r.status = 'scheduled' OR a.status IN ('booked', 'arrived'))
-       AND CASE WHEN $1 = 'doctor' THEN (a.id IS NOT NULL AND a.doctor_id IS NULL) OR coalesce(a.doctor_id, p.doctor_id) = $3 ELSE p.id = $4 END
+       AND CASE WHEN $1 = 'doctor' THEN (a.id IS NOT NULL AND a.doctor_id IS NULL AND a.clinic_id = ANY($5)) OR coalesce(a.doctor_id, p.doctor_id) = $3 ELSE p.id = $4 END
        AND NOT EXISTS (SELECT 1 FROM call_presence m WHERE m.room = c.room AND m.side = $1 AND m.seen_at > now() - interval '${GONE}')
      ORDER BY c.seen_at LIMIT 3`,
-    [user.role, other, user.id, user.patientId ?? null]
+    [user.role, other, user.id, user.patientId ?? null, user.clinicIds ?? []]
   );
   return rows;
 }

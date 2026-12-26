@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { ALL_VIEWS, VIEW_LABEL } from "@/lib/constants";
 import { releaseProgress } from "@/app/actions/clinical";
 import { Panel, EmptyState } from "@/components/ui/panel";
@@ -49,8 +49,8 @@ export default async function ComparePage({ params, searchParams }: { params: Pr
             initialA={a.id}
             initialB={b.id}
             patientId={id}
-            releaseAction={CAN.clinicalWrite.includes(user.role) ? releaseProgress : undefined}
-            reportHref={CAN.export.includes(user.role) ? `/patients/${id}/photos/export?view=${view}` : undefined}
+            releaseAction={can(user, "clinicalWrite") ? releaseProgress : undefined}
+            reportHref={can(user, "export") ? `/patients/${id}/photos/export?view=${view}` : undefined}
           />
         </>
       )}

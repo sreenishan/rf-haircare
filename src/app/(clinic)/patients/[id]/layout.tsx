@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
+import { clinicOfPatient } from "@/lib/clinics";
+import { recordOpened } from "@/lib/activity";
 import { activePlan, baselinePhotos, baselineStatus, hasConsent, weekOfCare } from "@/lib/hair";
 import { careAction, careState, PROBLEM, progressPair } from "@/lib/patient-care";
 import { SCALE_LABEL } from "@/lib/constants";
@@ -29,6 +31,7 @@ export default async function PatientLayout({ children, params }: { children: Re
   const s = await db();
   const p = s.patients.find((x) => x.id === id);
   if (!p || p.status === "erased") notFound();
+  await recordOpened(user, id);
   const doctor = s.users.find((u) => u.id === p.doctorId);
   const grade = s.gradings.filter((g) => g.patientId === id).sort((a, b) => b.date.localeCompare(a.date))[0];
   const dx = s.caseSheets.filter((c) => c.patientId === id).sort((a, b) => b.visitDate.localeCompare(a.visitDate))[0]?.diagnosis;
@@ -49,6 +52,7 @@ export default async function PatientLayout({ children, params }: { children: Re
     ["Next", care.line],
     ["Mobile", p.phone],
     ["Patient number", p.uhid],
+    ...(s.all!.clinics.length > 1 ? [["Clinic", clinicOfPatient(s, p).name] as [string, string]] : []),
     ...(p.abhaNumber ? [["ABHA", p.abhaNumber] as [string, string]] : []),
   ];
 
@@ -81,7 +85,7 @@ export default async function PatientLayout({ children, params }: { children: Re
             photos={photos}
             firstIds={[...baselinePhotos(s, p).values()].map((x) => x.id)}
             startView={pair?.after.view ?? base.need.find((v) => base.have.has(v))}
-            captureHref={CAN.photos.includes(user.role) && p.status === "active" ? `/patients/${id}/photos/capture${base.missing[0] ? `?view=${base.missing[0]}` : ""}` : undefined}
+            captureHref={can(user, "photos") && p.status === "active" ? `/patients/${id}/photos/capture${base.missing[0] ? `?view=${base.missing[0]}` : ""}` : undefined}
           >
             <div className="flex flex-wrap items-center gap-[10px]">
               <h1 className="text-[27px] font-bold leading-[1.15] tracking-[-0.04em] text-white [overflow-wrap:anywhere] sm:text-[32px]">{p.name}</h1>

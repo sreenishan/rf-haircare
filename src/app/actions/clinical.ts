@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, nextId, tx, db } from "@/lib/store";
 import { authorize } from "@/lib/auth";
-import { CAN } from "@/lib/access";
 import { flash } from "@/lib/flash";
 import { SCALE_VALUES } from "@/lib/constants";
 import { failPath } from "@/lib/writes";
@@ -23,7 +22,7 @@ async function patientOr404(id: number) {
 }
 
 export async function saveCaseSheet(fd: FormData) {
-  const user = await authorize(CAN.clinicalWrite);
+  const user = await authorize("clinicalWrite");
   const patientId = Number(str(fd, "patientId"));
   await patientOr404(patientId);
   const back = `/patients/${patientId}/case-sheet?new=1`;
@@ -57,7 +56,7 @@ export async function saveCaseSheet(fd: FormData) {
 }
 
 export async function saveGrading(fd: FormData) {
-  const user = await authorize(CAN.clinicalWrite);
+  const user = await authorize("clinicalWrite");
   const patientId = Number(str(fd, "patientId"));
   await patientOr404(patientId);
   const back = `/patients/${patientId}/case-sheet`;
@@ -82,7 +81,7 @@ export async function saveGrading(fd: FormData) {
 }
 
 export async function savePlan(fd: FormData) {
-  const user = await authorize(CAN.clinicalWrite);
+  const user = await authorize("clinicalWrite");
   const patientId = Number(str(fd, "patientId"));
   await patientOr404(patientId);
   const back = `/patients/${patientId}/plan?edit=1`;
@@ -132,7 +131,7 @@ const VIEWS: PhotoView[] = ["hairline", "crown", "vertex", "left_temple", "right
 
 /** Releases a before/after pair to the patient app, with the doctor's note. */
 export async function releaseProgress(fd: FormData) {
-  const user = await authorize(CAN.clinicalWrite);
+  const user = await authorize("clinicalWrite");
   const patientId = Number(str(fd, "patientId"));
   await patientOr404(patientId);
   const view = str(fd, "view") as PhotoView;
@@ -158,7 +157,7 @@ export async function releaseProgress(fd: FormData) {
 }
 
 export async function withdrawRelease(fd: FormData) {
-  const user = await authorize(CAN.clinicalWrite);
+  const user = await authorize("clinicalWrite");
   const patientId = Number(str(fd, "patientId"));
   const id = Number(str(fd, "id"));
   await tx((s) => {

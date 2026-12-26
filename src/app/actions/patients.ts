@@ -5,7 +5,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, nextId, tx, db } from "@/lib/store";
 import { authorize } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { similarPatients } from "@/lib/duplicates";
+import { newUhid, worksAt } from "@/lib/clinics";
+import { CHOOSE_CLINIC, clinicFrom } from "@/lib/clinic-pick";
 import { flash } from "@/lib/flash";
 import { bookStandardReviews, failPath, readIntake } from "@/lib/writes";
 import { num, str } from "@/lib/utils";
@@ -16,7 +18,7 @@ function fail(path: string, message: string): never {
 }
 
 export async function enrolPatient(fd: FormData) {
-  const user = await authorize(CAN.enrol);
+  const user = await authorize("enrol");
   const referralId = Number(str(fd, "referralId")) || undefined;
   const appointmentId = Number(str(fd, "appointmentId")) || undefined;
   const back = referralId ? `/patients/new?referral=${referralId}` : appointmentId ? `/patients/new?appointment=${appointmentId}` : "/patients/new";
@@ -35,19 +37,31 @@ export async function enrolPatient(fd: FormData) {
   if (!["M", "F", "O"].includes(sex)) fail(back, "Choose the patient's sex.");
   if (!/^[6-9]\d{9}$/.test(phone)) fail(back, "Enter a 10-digit Indian mobile number.");
   if (!["male", "female", "patchy"].includes(pattern)) fail(back, "Choose the hair loss pattern.");
-  if (!(await db()).users.some((u) => u.id === doctorId && u.role === "doctor" && u.active)) fail(back, "Choose the treating doctor.");
+  const s0 = await db();
+  // Someone with a booking or a referral stays at the clinic it was made for.
+  const clinicId = s0.appointments.find((a) => a.id === appointmentId)?.clinicId ?? s0.skinReferrals.find((r) => r.id === referralId)?.clinicId ?? clinicFrom(fd, s0);
+  if (!clinicId) fail(back, CHOOSE_CLINIC);
+  if (!s0.users.some((u) => u.id === doctorId && u.role === "doctor" && u.active && worksAt(u, clinicId))) fail(back, "Choose a doctor who works at this clinic.");
   if (abha && !/^\d{2}-\d{4}-\d{4}-\d{4}$/.test(abha)) fail(back, "ABHA number must look like 91-1234-5678-9012.");
   // Someone who signed up in the app already has a record: never make a second one.
-  if (appointmentId && (await db()).appointments.some((a) => a.id === appointmentId && a.patientId)) fail("/appointments", "This person already has a patient record. Open their visit and choose Start care.");
+  if (appointmentId && s0.appointments.some((a) => a.id === appointmentId && a.patientId)) fail("/appointments", "This person already has a patient record. Open their visit and choose Start care.");
   if (fd.get("consentClinical") !== "on") fail(back, "Record the patient's consent for the clinical record before enrolling.");
 
-  const id = await tx((s) => {
+  const notDuplicate = fd.get("notDuplicate") === "on";
+  const added = await tx((s): { error: string } | { id: number } => {
+    // Checked inside the lock, so two people at two desks can't add the same person.
+    const same = similarPatients(s, { name, phone, age, abha })[0];
+    if (same?.why === "abha") return { error: `This ABHA number already belongs to ${same.name}, ${same.uhid}.` };
+    const elsewhere = abha && s.all?.patients.find((p) => p.abhaNumber === abha && p.status !== "erased");
+    if (elsewhere) return { error: "This ABHA number belongs to a patient of another clinic. Ask the clinic owner to move that record here." };
+    if (same && !notDuplicate) return { error: `${name} may already be a patient: ${same.name}, ${same.uhid}. Check that record first.` };
     const id = nextId(s, "patients");
     const now = new Date();
     const referral = referralId ? s.skinReferrals.find((r) => r.id === referralId && r.status === "pending") : undefined;
     s.patients.push({
       id,
-      uhid: referral?.uhid ?? `RFH/${now.getFullYear()}/${String(nextId(s, `uhid${now.getFullYear()}`)).padStart(5, "0")}`,
+      clinicId,
+      uhid: referral?.uhid ?? newUhid(s, clinicId, now),
       name,
       age,
       sex,
@@ -76,15 +90,16 @@ export async function enrolPatient(fd: FormData) {
       s.consents.push({ id: nextId(s, "consents"), patientId: id, purpose: "teaching", grantedAt: now.toISOString(), recordedBy: user.name, method: "in_clinic_signed" });
     bookStandardReviews(s, id, now);
     audit(s, { by: user.name, action: "Enrolled hair patient", patientId: id, detail: `${name}, ${referral ? "from Skin referral" : appt ? `from first-visit booking ${appt.id}` : source}` });
-    return id;
+    return { id };
   });
+  if ("error" in added) fail(back, added.error);
   revalidatePath("/patients");
   await flash(`${name} enrolled. Reviews booked at ${(await db()).templates.reviewWeeks.join(", ")} weeks.`);
-  redirect(`/patients/${id}`);
+  redirect(`/patients/${added.id}`);
 }
 
 export async function declineReferral(fd: FormData) {
-  const user = await authorize(CAN.enrol);
+  const user = await authorize("enrol");
   const id = Number(str(fd, "id"));
   await tx((s) => {
     const r = s.skinReferrals.find((x) => x.id === id);
@@ -98,7 +113,7 @@ export async function declineReferral(fd: FormData) {
 }
 
 export async function saveClinicIntake(fd: FormData) {
-  const user = await authorize(CAN.enrol);
+  const user = await authorize("enrol");
   const patientId = Number(str(fd, "patientId"));
   const answers = readIntake(fd);
   if (!answers.chiefConcern || !answers.onset || !answers.duration) fail(`/patients/${patientId}/intake?edit=1`, "Chief concern, onset and duration are required.");
@@ -113,7 +128,7 @@ export async function saveClinicIntake(fd: FormData) {
 
 /** Issues a one-time code shown as a QR: at the first visit, or when a patient needs to get back in. */
 export async function issueAppCode(fd: FormData) {
-  const user = await authorize(CAN.enrol);
+  const user = await authorize("enrol");
   const patientId = Number(str(fd, "patientId"));
   await tx((s) => {
     const p = s.patients.find((x) => x.id === patientId);
@@ -128,7 +143,7 @@ export async function issueAppCode(fd: FormData) {
 }
 
 export async function setPatientStatus(fd: FormData) {
-  const user = await authorize(CAN.clinicalWrite);
+  const user = await authorize("clinicalWrite");
   const patientId = Number(str(fd, "patientId"));
   const status = str(fd, "status") as Patient["status"];
   const reason = str(fd, "reason");

@@ -1,6 +1,7 @@
 import "server-only";
 import { needsFirstVisit } from "./first-visit";
 import { dosesDue, hasConsent, isOverdue, lastHomePhotoAt, needsRebooking } from "./hair";
+import { worksAt } from "./clinics";
 import type { FollowUp, FollowUpCause, HairCheck, Patient, Plan, Store, User } from "./types";
 import { addDays, daysBetween, fmtDateTime, fmtDay, isoDay } from "./utils";
 
@@ -286,7 +287,7 @@ export function followUpTeam(s: Store, items: FollowItem[]) {
     .sort((a, b) => b.n - a.n);
 
   const people = s.users
-    .filter((u) => u.role === "doctor" || u.role === "staff")
+    .filter((u) => (u.role === "doctor" || u.role === "staff") && s.clinics.some((c) => worksAt(u, c.id)))
     .map((u) => ({
       user: u,
       waiting: u.role === "doctor" ? items.filter((x) => x.group === "doctor" && x.p.doctorId === u.id).length : undefined,

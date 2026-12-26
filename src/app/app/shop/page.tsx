@@ -50,7 +50,7 @@ export default async function AppShop({ searchParams }: { searchParams: Promise<
                   </Select>
                 </div>
                 <Button type="submit" variant="secondary" className="h-[46px] w-full text-[15.5px]">Change to this time</Button>
-                <p className="text-[11.5px] text-ink-3">Monday to Saturday. Please come with clean, dry hair.</p>
+                <p className="text-[11.5px] text-ink-3">Please come with clean, dry hair.</p>
               </form>
             )}
           </Card>

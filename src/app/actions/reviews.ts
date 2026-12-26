@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, db, nextId, tx } from "@/lib/store";
 import { authorize } from "@/lib/auth";
-import { CAN } from "@/lib/access";
 import { flash } from "@/lib/flash";
 import { failPath } from "@/lib/writes";
+import { awayForPatient } from "@/lib/leave";
 import { fmtDate, str } from "@/lib/utils";
 
 function fail(path: string, message: string): never {
@@ -18,7 +18,7 @@ const validSlot = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 
 /** Books an extra review, or rebooks a missed one as a new appointment. */
 export async function bookReview(fd: FormData) {
-  const user = await authorize(CAN.reviews);
+  const user = await authorize("reviews");
   const patientId = Number(str(fd, "patientId"));
   const back = str(fd, "back") || `/patients/${patientId}/reviews`;
   const date = str(fd, "date");
@@ -29,6 +29,8 @@ export async function bookReview(fd: FormData) {
   if (!(await db()).patients.some((p) => p.id === patientId && p.status === "active")) fail(back, "Reviews can be booked only for active patients.");
   if (!validDate(date) || date < new Date().toISOString().slice(0, 10)) fail(back, "Choose a date from today onwards.");
   if (!validSlot(slot)) fail(back, "Choose a time.");
+  const gone = awayForPatient(await db(), patientId, date, slot);
+  if (gone) fail(back, gone);
   await tx((s) => {
     const newId = nextId(s, "reviews");
     s.reviews.push({ id: newId, patientId, label: label.slice(0, 60), dueDate: date, mode, status: "scheduled", slot, bookedBy: "clinic" });
@@ -47,7 +49,7 @@ export async function bookReview(fd: FormData) {
 }
 
 export async function rescheduleReview(fd: FormData) {
-  const user = await authorize(CAN.reviews);
+  const user = await authorize("reviews");
   const id = Number(str(fd, "reviewId"));
   const back = str(fd, "back") || "/reviews";
   const date = str(fd, "date");
@@ -55,6 +57,9 @@ export async function rescheduleReview(fd: FormData) {
   const mode = str(fd, "mode");
   if (!validDate(date)) fail(back, "Choose a valid date.");
   if (!validSlot(slot)) fail(back, "Choose a time.");
+  const s0 = await db();
+  const gone = awayForPatient(s0, s0.reviews.find((x) => x.id === id)?.patientId ?? 0, date, slot);
+  if (gone) fail(back, gone);
   await tx((s) => {
     const r = s.reviews.find((x) => x.id === id);
     if (!r || r.status !== "scheduled") return;
@@ -70,7 +75,7 @@ export async function rescheduleReview(fd: FormData) {
 }
 
 export async function closeReview(fd: FormData) {
-  const user = await authorize(CAN.reviews);
+  const user = await authorize("reviews");
   const id = Number(str(fd, "reviewId"));
   const back = str(fd, "back") || "/reviews";
   const status = str(fd, "status");

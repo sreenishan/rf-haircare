@@ -1,6 +1,6 @@
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { isOverdue } from "@/lib/hair";
 import { bookReview } from "@/app/actions/reviews";
 import { Panel, EmptyState } from "@/components/ui/panel";
@@ -22,7 +22,7 @@ export default async function PatientReviewsPage({ params, searchParams }: { par
   const p = s.patients.find((x) => x.id === id)!;
   const reviews = s.reviews.filter((r) => r.patientId === id).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const back = `/patients/${id}/reviews`;
-  const canBook = CAN.reviews.includes(user.role);
+  const canBook = can(user, "reviews");
 
   return (
     <div className="grid grid-cols-12 gap-[20px]">

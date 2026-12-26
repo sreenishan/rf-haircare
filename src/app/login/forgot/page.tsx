@@ -13,7 +13,7 @@ export const metadata = { title: "Reset password" };
 
 export default async function ForgotPage({ searchParams }: { searchParams: Promise<{ error?: string; step?: string }> }) {
   const me = await getCurrentUser();
-  if (me) redirect(landingFor(me.role));
+  if (me) redirect(landingFor(me));
   const { error, step } = await searchParams;
   const on = emailProvider() !== null;
 

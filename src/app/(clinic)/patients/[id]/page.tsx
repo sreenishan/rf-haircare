@@ -4,7 +4,7 @@ import { Check, Smartphone } from "lucide-react";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
 import { phoneOrigin } from "@/lib/origin";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { activePlan, adherence, baselineStatus, dosesDue, isOverdue, nextReview, packagePaid, packageSessionsDone } from "@/lib/hair";
 import { careState } from "@/lib/patient-care";
 import { TOPIC } from "@/lib/questions";
@@ -12,8 +12,11 @@ import { FEELING_LABEL, followUpText } from "@/lib/followups";
 import { VIEW_LABEL } from "@/lib/constants";
 import { APP_CODE_MINUTES, appCodeWorks } from "@/lib/app-code";
 import { issueAppCode, setPatientStatus } from "@/app/actions/patients";
+import { movePatient } from "@/app/actions/clinics";
+import { clinicsOf, doctorsHere } from "@/lib/clinics";
+import { SendForm, SidePanel } from "@/components/ui/side-panel";
 import { QrDialog } from "@/components/patients/qr-dialog";
-import { Card, CardHead, softPrimary, softQuiet } from "@/components/ui/soft";
+import { Card, CardHead, softInput, softPrimary, softQuiet } from "@/components/ui/soft";
 import { Input, Select } from "@/components/ui/field";
 import { addDays, cn, fmtDate, fmtDay, inr, isoDay } from "@/lib/utils";
 import type { Patient, Store } from "@/lib/types";
@@ -34,10 +37,12 @@ export default async function PatientOverview({ params, searchParams }: { params
   const next = nextReview(s, id);
   const pkgs = s.packages.filter((k) => k.patientId === id && k.status !== "cancelled");
   const homePhotos = s.photos.filter((x) => x.patientId === id && x.source === "home").length;
-  const canEnrol = CAN.enrol.includes(user.role);
-  const canClinical = CAN.clinicalWrite.includes(user.role);
-  const steps = p.status === "active" && CAN.photos.includes(user.role) ? visitSteps(s, p, care.newcomer) : undefined;
+  const canEnrol = can(user, "enrol");
+  const canClinical = can(user, "clinicalWrite");
+  const steps = p.status === "active" && can(user, "photos") ? visitSteps(s, p, care.newcomer) : undefined;
   const story = storyOf(s, p);
+  // Only someone who works at both clinics can move a patient between them.
+  const others = (canEnrol || can(user, "users")) && p.status !== "erased" ? clinicsOf(s, user).filter((c) => c.id !== p.clinicId && doctorsHere(s, c.id).length) : [];
 
   // One bar for each of the last 14 days.
   const days = plan
@@ -177,6 +182,27 @@ export default async function PatientOverview({ params, searchParams }: { params
             )}
           </div>
         </Card>
+
+        {others.length > 0 && (
+          <Card delay={210}>
+            <CardHead title="Clinic" />
+            <div className="px-[20px] pb-[20px]">
+              <p className="mb-[14px] text-[15px] text-[#2f5242]">{p.name} is a patient of {s.all!.clinics.find((c) => c.id === p.clinicId)?.name}.</p>
+              <SidePanel title="Move to another clinic" note="The whole record moves too. The patient number stays the same." className={cn(softQuiet, "w-full")} button="Move to another clinic">
+                <SendForm action={movePatient} hidden={{ patientId: id }} submit="Move patient">
+                  <label className="block text-[14.5px] font-semibold">
+                    <span className="mb-[6px] block">New clinic and doctor</span>
+                    <select name="to" required defaultValue="" className={softInput}>
+                      <option value="" disabled>Choose</option>
+                      {others.map((c) => <optgroup key={c.id} label={c.name}>{doctorsHere(s, c.id).map((d) => <option key={d.id} value={`${c.id}:${d.id}`}>{d.name}</option>)}</optgroup>)}
+                    </select>
+                  </label>
+                  <p className="text-[14.5px] text-[#2f5242]">Visits still to come keep their day and time. Check that the new doctor is free then.</p>
+                </SendForm>
+              </SidePanel>
+            </div>
+          </Card>
+        )}
 
         {canClinical && (
           <Card delay={220}>

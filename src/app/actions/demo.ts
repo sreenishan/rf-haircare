@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { q } from "@/lib/pg";
 import { audit, tx } from "@/lib/store";
 import { authorize } from "@/lib/auth";
-import { CAN } from "@/lib/access";
 import { cleanMobile, normEmail, validEmail, validMobile } from "@/lib/codes";
 import { emailProvider, sendEmail } from "@/lib/email";
 import { flash } from "@/lib/flash";
@@ -77,7 +76,7 @@ export async function requestDemo(_prev: DemoState, fd: FormData): Promise<DemoS
 
 /** Owner: tick a request off, or put it back. */
 export async function setDemoContacted(fd: FormData) {
-  const me = await authorize(CAN.demoRequests);
+  const me = await authorize("demoRequests");
   const id = num(fd, "requestId");
   const done = str(fd, "done") === "1";
   const [row] = await q<{ id: string }>(

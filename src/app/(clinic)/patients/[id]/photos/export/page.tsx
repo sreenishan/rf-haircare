@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { hasConsent } from "@/lib/hair";
 import { VIEW_LABEL } from "@/lib/constants";
 import { exportReport } from "@/app/actions/privacy";
@@ -28,7 +28,7 @@ export default async function ExportPage({ params, searchParams }: { params: Pro
   return (
     <Panel title="Export progress report" actions={<Link href={`/patients/${id}/photos/compare?view=${sp.view ?? ""}&a=${sp.a ?? ""}&b=${sp.b ?? ""}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Back to compare</Link>} className="max-w-[860px]">
       <ErrorBanner message={sp.error} />
-      {!CAN.export.includes(user.role) ? (
+      {!can(user, "export") ? (
         <Notice tone="warn">Only the doctor or the clinic owner can export a report.</Notice>
       ) : !a || !b ? (
         <Notice tone="warn">Choose two photos on the Compare screen first.</Notice>

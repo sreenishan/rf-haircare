@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { isOverdue, needsRebooking, patientById } from "@/lib/hair";
 import { StatusBadge, Badge } from "@/components/ui/badge";
 import { Card, DateRow, SoftEmpty, SoftPage, SoftTabs } from "@/components/ui/soft";
@@ -35,7 +35,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
   };
   const current = TABS.find((t) => t.key === tab) ?? TABS[0];
   const rows = sets[current.key];
-  const canAct = CAN.reviews.includes(user.role);
+  const canAct = can(user, "reviews");
 
   return (
     <SoftPage title="Review scheduler" text="Check-ups at the doctor's set times. Missed ones stay here until they are booked again.">

@@ -1,5 +1,5 @@
-import "@fontsource-variable/red-hat-display";
-import "@fontsource-variable/red-hat-text";
+import "@fontsource-variable/bodoni-moda/opsz.css";
+import "@fontsource-variable/figtree";
 import Image from "next/image";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
@@ -7,12 +7,12 @@ import { cn } from "@/lib/utils";
 import { AuthBackdrop } from "./auth-backdrop";
 import { authControl } from "./styles";
 
-/* ---------- Page layout: the form on the left, the turning 3D hair root beside it ---------- */
+/* ---------- Page layout: flowing 3D hair on the left, the form on the right ---------- */
 
 export function AuthShell({ wide, children }: { wide?: boolean; children: React.ReactNode }) {
   return (
     <main className="auth relative isolate flex min-h-dvh flex-col overflow-hidden px-[20px] pb-[40px] pt-[20px] sm:px-[40px] lg:px-[60px] lg:pt-[32px]">
-      <AuthBackdrop formEnd={wide ? 680 : 540} />
+      <AuthBackdrop formWidth={wide ? 660 : 520} />
       <Link href="/" className="flex w-fit items-center gap-[14px] rounded-[10px]">
         <Image src="/brand/rf-logo.png" alt="" width={52} height={52} priority className="size-[44px] rounded-[9px] lg:size-[52px]" />
         <span className="brand-name">
@@ -20,7 +20,7 @@ export function AuthShell({ wide, children }: { wide?: boolean; children: React.
           <span className="block text-[14.5px] font-medium text-accent">Hair &amp; Scalp</span>
         </span>
       </Link>
-      <div className={cn("w-full pt-[16vh] lg:my-auto lg:py-[28px]", wide ? "max-w-[600px]" : "max-w-[460px]")}>{children}</div>
+      <div className={cn("w-full pt-[9vh] lg:my-auto lg:ml-auto lg:pb-[28px] lg:pt-[68px] xl:mr-[2vw]", wide ? "max-w-[600px]" : "max-w-[460px]")}>{children}</div>
     </main>
   );
 }
@@ -85,7 +85,7 @@ export function TopLink({ href, children, icon: Icon }: { href: string; children
   return (
     <Link
       href={href}
-      className="absolute right-[20px] top-[20px] inline-flex h-[44px] items-center gap-[8px] rounded-[12px] border border-white/20 bg-[#164734]/70 px-[14px] text-[14.5px] font-medium hover:text-accent sm:right-[40px] lg:right-[60px] lg:top-[36px]"
+      className="absolute right-[20px] top-[20px] inline-flex h-[44px] items-center gap-[8px] rounded-[12px] border border-white/20 bg-[#071d16]/70 px-[14px] text-[14.5px] font-medium hover:text-accent sm:right-[40px] lg:right-[60px] lg:top-[36px]"
     >
       <Icon className="size-[16px] text-accent" aria-hidden />
       {children}

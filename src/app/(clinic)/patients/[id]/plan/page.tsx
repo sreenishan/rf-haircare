@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { activePlan, adherence } from "@/lib/hair";
 import { savePlan } from "@/app/actions/clinical";
 import { saveRegimenTemplate } from "@/app/actions/templates";
@@ -26,7 +26,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const p = s.patients.find((x) => x.id === id)!;
   const plan = activePlan(s, id);
   const history = s.plans.filter((x) => x.patientId === id && x.id !== plan?.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const canWrite = CAN.clinicalWrite.includes(user.role);
+  const canWrite = can(user, "clinicalWrite");
   const adh = adherence(s, id, 28);
 
   if (edit && canWrite) {

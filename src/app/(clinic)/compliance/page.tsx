@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/store";
 import { completeErasure, rejectErasure, reportBreach, updateBreach } from "@/app/actions/privacy";
+import { KINDS } from "@/lib/activity";
+import { ActivityLog } from "@/components/compliance-log";
 import { Panel, EmptyState } from "@/components/ui/panel";
 import { SoftPage, SoftTabs } from "@/components/ui/soft";
 import { Badge, StatusBadge } from "@/components/ui/badge";
@@ -28,8 +31,10 @@ const AI = [
   { name: "Grade suggestion", does: "Would propose a Norwood or Ludwig grade for the doctor to confirm", status: "Held", note: "Likely a medical device: needs a regulatory opinion first" },
 ];
 
-export default async function CompliancePage({ searchParams }: { searchParams: Promise<{ tab?: string; error?: string }> }) {
-  const { tab = "overview", error } = await searchParams;
+export default async function CompliancePage({ searchParams }: { searchParams: Promise<{ tab?: string; error?: string; kind?: string; who?: string; q?: string; from?: string; to?: string; page?: string }> }) {
+  await requireUser();
+  const sp = await searchParams;
+  const { tab = "overview", error } = sp;
   const s = await db();
   const pendingErasure = s.erasureRequests.filter((r) => r.status === "pending");
   const openBreaches = s.breachReports.filter((b) => b.status === "open");
@@ -206,25 +211,16 @@ export default async function CompliancePage({ searchParams }: { searchParams: P
       )}
 
       {tab === "audit" && (
-        <Panel bodyClassName="p-0">
-          <Table density="compact">
-            <THead><tr><TH>When</TH><TH>Who</TH><TH>Action</TH><TH>Patient</TH><TH>Detail</TH></tr></THead>
-            <TBody>
-              {s.audit.slice(0, 200).map((a) => {
-                const p = a.patientId ? s.patients.find((x) => x.id === a.patientId) : undefined;
-                return (
-                  <TR key={a.id}>
-                    <TD className="whitespace-nowrap">{fmtDateTime(a.at)}</TD>
-                    <TD>{a.by}</TD>
-                    <TD>{a.action}</TD>
-                    <TD>{p ? p.name : "–"}</TD>
-                    <TD className="max-w-[360px] whitespace-normal text-ink-2">{a.detail}</TD>
-                  </TR>
-                );
-              })}
-            </TBody>
-          </Table>
-        </Panel>
+        <ActivityLog
+          filter={{
+            kind: KINDS.some(([k]) => k === sp.kind) ? sp.kind! : "all",
+            who: (sp.who ?? "").slice(0, 100),
+            q: (sp.q ?? "").trim().slice(0, 80),
+            from: sp.from ?? "",
+            to: sp.to ?? "",
+            page: Math.min(10_000, Math.max(1, Math.floor(Number(sp.page)) || 1)),
+          }}
+        />
       )}
 
       {tab === "overview" && (pendingErasure.length > 0 || openBreaches.length > 0) && (

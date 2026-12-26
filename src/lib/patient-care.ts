@@ -1,6 +1,6 @@
 import "server-only";
-import type { Patient, Photo, Store, User } from "./types";
-import { CAN } from "./access";
+import type { Patient, Photo, Store } from "./types";
+import { can as may, type Permission, type Who } from "./access";
 import { baselinePhotos, baselineStatus, needsRebooking, nextReview } from "./hair";
 import { needsFirstVisit, openVisit } from "./first-visit";
 import { fmtDateTime, fmtDay, isoDay } from "./utils";
@@ -47,20 +47,20 @@ export function careState(s: Store, p: Patient): { needs: Need[]; line: string; 
 }
 
 /** The button on the record: the most urgent thing this person may do. */
-export function careAction(s: Store, p: Patient, user: Pick<User, "role">): { label: string; href?: string } | undefined {
+export function careAction(s: Store, p: Patient, user: Who): { label: string; href?: string } | undefined {
   const { needs, newcomer } = careState(s, p);
-  const can = (roles: User["role"][]) => roles.includes(user.role);
+  const can = (what: Permission) => may(user, what);
   if (newcomer) {
     const visit = openVisit(s, p.id);
-    return visit && can(CAN.appointments) ? { label: "Open the visit", href: `/appointments?date=${isoDay(new Date(visit.scheduledAt))}` } : undefined;
+    return visit && can("appointments") ? { label: "Open the visit", href: `/appointments?date=${isoDay(new Date(visit.scheduledAt))}` } : undefined;
   }
   for (const need of needs) {
-    if (need === "today" && can(CAN.clinicalWrite)) return { label: "Start review", href: `/patients/${p.id}/case-sheet` };
-    if (need === "today" && can(CAN.reviews)) return { label: "Open the review", href: `/patients/${p.id}/reviews` };
-    if (need === "missed" && can(CAN.reviews)) return { label: "Rebook", href: `/patients/${p.id}/reviews` };
-    if (need === "photos" && can(CAN.photos)) return { label: "Take photos", href: `/patients/${p.id}/photos/capture?view=${baselineStatus(s, p).missing[0]}` };
+    if (need === "today" && can("clinicalWrite")) return { label: "Start review", href: `/patients/${p.id}/case-sheet` };
+    if (need === "today" && can("reviews")) return { label: "Open the review", href: `/patients/${p.id}/reviews` };
+    if (need === "missed" && can("reviews")) return { label: "Rebook", href: `/patients/${p.id}/reviews` };
+    if (need === "photos" && can("photos")) return { label: "Take photos", href: `/patients/${p.id}/photos/capture?view=${baselineStatus(s, p).missing[0]}` };
     // No address: this one shows the QR code.
-    if (need === "app" && can(CAN.enrol)) return { label: "Show QR code" };
+    if (need === "app" && can("enrol")) return { label: "Show QR code" };
   }
   return undefined;
 }

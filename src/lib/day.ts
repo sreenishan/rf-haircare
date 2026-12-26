@@ -4,6 +4,7 @@ import { cancelAlerts, visitName, visitRequests } from "./first-visit";
 import { TOPIC, openQuestions } from "./questions";
 import { followUps } from "./followups";
 import { progressPair } from "./patient-care";
+import { AHEAD, awayTimes } from "./leave";
 import { toMinutes, type Busy } from "./slots";
 import type { Patient, Photo, Store, User } from "./types";
 import { VIEW_LABEL } from "./constants";
@@ -13,6 +14,7 @@ import { daysBetween, fmtDateTime, inr, isoDay } from "./utils";
 
 export type DayEvent = {
   key: string;
+  clinicId: number;
   kind: "visit" | "review" | "session";
   name: string;
   detail: string;
@@ -41,6 +43,7 @@ export function dayEvents(s: Store, user: Viewer | null, today = isoDay(), withC
     if (a.doctorId && !mine(a.doctorId)) continue;
     out.push({
       key: `a${a.id}`,
+      clinicId: a.clinicId,
       kind: "visit",
       name: a.name,
       detail: a.status === "requested" ? "Not accepted yet" : a.mode === "online" ? `${visitName(a)}${a.concern ? `: ${a.concern}` : ""}` : a.concern || "First visit",
@@ -59,6 +62,7 @@ export function dayEvents(s: Store, user: Viewer | null, today = isoDay(), withC
     const slot = /^(\d{1,2}):(\d{2})/.exec(r.slot ?? "");
     out.push({
       key: `r${r.id}`,
+      clinicId: p.clinicId,
       kind: "review",
       name: p.name,
       detail: r.mode === "online" ? `${r.label}, online` : r.label,
@@ -78,6 +82,7 @@ export function dayEvents(s: Store, user: Viewer | null, today = isoDay(), withC
     if (!p || !pkg || p.status === "erased" || !mine(p.doctorId)) continue;
     out.push({
       key: `s${x.id}`,
+      clinicId: p.clinicId,
       kind: "session",
       name: p.name,
       detail: `${pkg.sessionType}, ${x.number} of ${pkg.totalSessions}`,
@@ -92,17 +97,21 @@ export function dayEvents(s: Store, user: Viewer | null, today = isoDay(), withC
   return out.sort((a, b) => (a.start ?? -1) - (b.start ?? -1));
 }
 
-/** When each doctor is taken from `from` on: first visits, reviews with a time, and sessions. */
-export function busyTimes(s: Store, from: string): Busy[] {
-  const out: Busy[] = [];
+/**
+ * When each doctor is taken from `from` on: first visits, reviews with a time, sessions, and leave.
+ * Looks at every clinic, because a doctor can't be at two of them at once.
+ */
+export function busyTimes(view: Store, from: string, days = AHEAD): Busy[] {
+  const s = view.all ?? view;
+  const out: Busy[] = awayTimes(view, from, days);
   const doctorOf = new Map(s.patients.map((p) => [p.id, p.doctorId]));
-  const add = (date: string, start: number, minutes: number, doctorId?: number, visitId?: number) => {
-    if (date >= from) out.push({ date, start, end: start + minutes, doctorId, visitId });
+  const add = (date: string, start: number, minutes: number, doctorId?: number, visitId?: number, clinicId?: number) => {
+    if (date >= from) out.push({ date, start, end: start + minutes, doctorId, visitId, clinicId });
   };
   for (const a of s.appointments) {
     const at = new Date(a.scheduledAt);
     // A requested time is held until the clinic answers.
-    if (a.status === "requested" || a.status === "booked" || a.status === "arrived") add(isoDay(at), minutesOf(at), a.durationMin, a.doctorId, a.id);
+    if (a.status === "requested" || a.status === "booked" || a.status === "arrived") add(isoDay(at), minutesOf(at), a.durationMin, a.doctorId, a.id, a.doctorId ? undefined : a.clinicId);
   }
   for (const r of s.reviews) {
     if (r.status === "scheduled" && r.slot && doctorOf.has(r.patientId)) add(r.dueDate, toMinutes(r.slot), 30, doctorOf.get(r.patientId));

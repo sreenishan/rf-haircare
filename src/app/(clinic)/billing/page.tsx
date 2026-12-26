@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { moneyByMonth } from "@/lib/day";
 import { dashboardMetrics, packagePaid, packageSessionsDone, patientById } from "@/lib/hair";
 import { updateOrder } from "@/app/actions/billing";
@@ -28,7 +28,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const month = moneyByMonth(s).at(-1)!;
   const today = isoDay();
   const paidToday = s.packages.flatMap((k) => k.payments).filter((p) => isoDay(new Date(p.paidAt)) === today).reduce((a, p) => a + p.amount, 0);
-  const canPay = CAN.billing.includes(user.role);
+  const canPay = can(user, "billing");
 
   const packages = s.packages
     .filter((k) => k.status !== "cancelled" && patientById(s, k.patientId)?.status !== "erased")

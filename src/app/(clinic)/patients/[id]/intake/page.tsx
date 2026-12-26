@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { saveClinicIntake } from "@/app/actions/patients";
 import { Panel, EmptyState } from "@/components/ui/panel";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +20,7 @@ export default async function IntakePage({ params, searchParams }: { params: Pro
   const p = s.patients.find((x) => x.id === id)!;
   const intakes = s.intakes.filter((x) => x.patientId === id).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
   const latest = intakes[0];
-  const canEdit = CAN.enrol.includes(user.role);
+  const canEdit = can(user, "enrol");
   const join = (a: string[]) => (a.length ? a.join(", ") : <Unanswered />);
   const yesNo = (a: string) => (a === "yes" ? "Yes" : a === "no" ? "No" : <Unanswered />);
 

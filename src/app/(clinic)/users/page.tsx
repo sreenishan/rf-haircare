@@ -9,7 +9,9 @@ import { CopyCode } from "@/components/settings/copy-code";
 import { clinicCode } from "@/lib/clinic-code";
 import { Badge } from "@/components/ui/badge";
 import { cn, fmtDateTime } from "@/lib/utils";
-import type { Role } from "@/lib/types";
+import { worksAt } from "@/lib/clinics";
+import { RightsForm } from "@/components/users/rights";
+import type { Role, User } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Users" };
@@ -26,7 +28,9 @@ export default async function UsersPage() {
       "SELECT id, last_login_at, locked_until, must_change_password, email, mobile FROM users WHERE role <> 'patient'"
     )).map((r) => [r.id, r])
   );
-  const code = await clinicCode();
+  const codes = await Promise.all(s.all!.clinics.map(async (c) => ({ ...c, code: await clinicCode(c.id) })));
+  const several = codes.length > 1;
+  const clinicNames = (u: User) => (u.role === "owner" ? "Every clinic" : codes.filter((c) => worksAt(u, c.id)).map((c) => c.name).join(", ") || "no clinic");
   const staff = s.users.filter((u) => u.role !== "patient").sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
   const doctors = staff.filter((u) => u.role === "doctor" && u.active);
   const active = staff.filter((u) => u.active).length;
@@ -41,6 +45,7 @@ export default async function UsersPage() {
           <SendForm action={createUser} submit="Add user">
             <SoftField label="Full name" name="name" required minLength={2} maxLength={80} autoComplete="off" autoFocus />
             <RolePick roles={["doctor", "staff", "owner"]} />
+            {several && <ClinicPick clinics={codes} />}
             <SoftField label="Title (optional)" name="title" maxLength={60} placeholder="MD Dermatology, Front desk" />
             <SoftField label="Username" name="username" required maxLength={32} autoCapitalize="none" spellCheck={false} autoComplete="off" hint="Small letters, numbers, dots or dashes." />
             <SoftField label="Temporary password" name="password" type="password" autoComplete="new-password" required maxLength={128} hint={PASSWORD_HINT} />
@@ -54,16 +59,21 @@ export default async function UsersPage() {
         <div className="flex flex-wrap items-center justify-between gap-x-[24px] gap-y-[16px] px-[15px] py-[18px] sm:px-[20px]">
           <div className="min-w-0 basis-[320px] grow">
             <h2 className="text-[18px] font-bold leading-[1.25] tracking-[-0.02em]">Clinic code</h2>
-            <p className="mt-[4px] max-w-[62ch] text-[15px] text-[#2f5242]">Doctors and staff type this code when they sign up, and get in at once. Give it only to your own team: it opens patient records.</p>
+            <p className="mt-[4px] max-w-[62ch] text-[15px] text-[#2f5242]">Doctors and staff type this code when they sign up, and get in at once. Give it only to your own team: it opens patient records.{several && " Each clinic has its own code."}</p>
           </div>
+          {codes.map(({ id, name, code }) => (
+          <div key={id} className={cn("flex flex-wrap items-center gap-[12px]", several && "w-full justify-between border-t border-[#eddfbc] pt-[14px]")}>
+          {several && <p className="min-w-0 flex-1 basis-[180px] font-semibold">{name}</p>}
           <p className="rounded-[12px] bg-[#f9ebca] px-[18px] py-[9px] text-[24px] font-bold tabular-nums tracking-[0.06em]">{code}</p>
           <div className="flex flex-wrap gap-[8px] max-sm:w-full max-sm:[&>button]:flex-1">
             <CopyCode code={code} />
             <SidePanel title="Make a new code?" note="Do this when someone leaves, or when a stranger may have seen the code." button="New code" className={softQuiet}>
               <p className="mb-[18px]">The old code stops working at once. People who already joined keep their access.</p>
-              <SendForm action={changeClinicCode} submit="Make a new code" />
+              <SendForm action={changeClinicCode} hidden={{ clinicId: id }} submit="Make a new code" />
             </SidePanel>
           </div>
+          </div>
+          ))}
         </div>
       </Card>
 
@@ -93,7 +103,7 @@ export default async function UsersPage() {
                           {locked && <Badge tone="warn">Locked, wrong password too often</Badge>}
                           {m?.must_change_password && u.active && <Badge tone="info">Temporary password</Badge>}
                         </span>
-                        <span className="mt-[2px] block text-[14px] text-[#2f5242]">{what(u.role, u.title)}{u.role === "doctor" && `. ${patients} ${patients === 1 ? "patient" : "patients"}`}</span>
+                        <span className="mt-[2px] block text-[14px] text-[#2f5242]">{what(u.role, u.title)}{u.role === "doctor" && `. ${patients} ${patients === 1 ? "patient" : "patients"}`}{several && `. ${clinicNames(u)}`}{u.permissions && ". Own rights"}</span>
                       </span>
                       <span className="shrink-0 text-[14px] text-[#2f5242] max-md:hidden">Last sign-in: {last}</span>
                       <ChevronRight className="size-[20px] shrink-0 text-[#2f5242]" aria-hidden />
@@ -103,12 +113,14 @@ export default async function UsersPage() {
                   <SendForm action={updateUser} hidden={{ userId: u.id }} submit="Save changes">
                     <SoftField label="Full name" name="name" defaultValue={u.name} required minLength={2} maxLength={80} />
                     <RolePick roles={["doctor", "staff", "owner"]} value={u.role} />
+                    {several && <ClinicPick clinics={codes} value={u.clinicIds} />}
                     <SoftField label="Title" name="title" defaultValue={u.title} maxLength={60} placeholder="MD Dermatology, Front desk" />
                     <SoftField label="Email" name="email" type="email" defaultValue={m?.email ?? ""} maxLength={120} />
                     <SoftField label="Mobile number" name="mobile" type="tel" defaultValue={m?.mobile ?? ""} maxLength={14} />
                   </SendForm>
                   {!mine && (
                     <div className="mt-[24px] grid gap-[10px] border-t border-[#eddfbc] pt-[22px]">
+                      {u.active && (u.role === "doctor" || u.role === "staff") && <More label="What they can do"><RightsForm key={`${u.role}${JSON.stringify(u.permissions)}`} user={u} /></More>}
                       {patients > 0 && others.length > 0 && (
                         <More label={`Move ${patients} ${patients === 1 ? "patient" : "patients"} to another doctor`}>
                           <SendForm action={reassignPatients} hidden={{ fromId: u.id }} submit="Move the patients">
@@ -156,6 +168,22 @@ function RolePick({ roles, value }: { roles: Role[]; value?: Role }) {
           </label>
         ))}
       </div>
+    </fieldset>
+  );
+}
+
+function ClinicPick({ clinics, value }: { clinics: { id: number; name: string }[]; value?: number[] }) {
+  return (
+    <fieldset>
+      <legend className="mb-[6px] text-[14.5px] font-semibold">Works at</legend>
+      <div className="grid gap-[8px]">
+        {clinics.map((c) => (
+          <label key={c.id} className="flex min-h-[46px] cursor-pointer items-center gap-[11px] rounded-[11px] border border-[#d2c8a8] px-[13px] py-[8px] text-[15px] has-[:checked]:border-accent has-[:checked]:bg-[#f9ebca]">
+            <input type="checkbox" name="clinic" value={c.id} defaultChecked={value?.includes(c.id)} className="size-[18px] shrink-0 accent-[#164734]" />{c.name}
+          </label>
+        ))}
+      </div>
+      <p className="mt-[5px] text-[14px] text-[#2f5242]">They see only the patients of these clinics. An owner sees every clinic.</p>
     </fieldset>
   );
 }

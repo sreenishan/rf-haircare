@@ -96,7 +96,7 @@ export async function signIn(fd: FormData) {
   await q("UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1", [u.id]);
   await startSession(u.id, u.role, remember);
   await tx((s) => audit(s, { by: u.name, action: "Signed in", detail: remember ? "Password, remembered for 7 days" : "Password" }));
-  redirect(u.must_change_password ? "/account?first=1" : landingFor(u.role));
+  redirect(u.must_change_password ? "/account?first=1" : landingFor(u));
 }
 
 /* ---------- Clinic users: email code sign-in and password reset ---------- */
@@ -147,7 +147,7 @@ export async function verifyEmailCode(fd: FormData) {
   if (u.locked_until && u.locked_until > new Date()) fail("/login?tab=email", lockedMessage(u.locked_until));
   await startSession(u.id, u.role, flow.remember);
   await tx((s) => audit(s, { by: u.name, action: "Signed in", detail: "Email code" }));
-  redirect(u.must_change_password ? "/account?first=1" : landingFor(u.role));
+  redirect(u.must_change_password ? "/account?first=1" : landingFor(u));
 }
 
 export async function requestPasswordReset(fd: FormData) {
@@ -177,7 +177,7 @@ export async function completePasswordReset(fd: FormData) {
   await tx((s) => audit(s, { by: u.name, action: "Password reset by email", detail: "Signed out everywhere" }));
   await startSession(u.id, u.role);
   await flash("Password changed. You've been signed out on other devices.");
-  redirect(landingFor(u.role));
+  redirect(landingFor(u));
 }
 
 export async function signOut() {
@@ -203,7 +203,7 @@ export async function changePassword(fd: FormData) {
   await endAllSessions(user.id, true);
   await tx((s) => audit(s, { by: user.name, action: "Password changed", detail: "Other sessions signed out" }));
   await flash("Password changed. You've been signed out on other devices.");
-  redirect(first ? landingFor(user.role) : "/account");
+  redirect(first ? landingFor(user) : "/account");
 }
 
 const USERNAME_CHANGE_LIMIT = 2;

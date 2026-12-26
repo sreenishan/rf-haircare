@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CalendarPlus, CalendarX, Camera, IndianRupee, Image as ImageIcon, Inbox, MessageCircleQuestion, PhoneCall, Plus, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
+import { doctorsHere } from "@/lib/clinics";
 import { q } from "@/lib/pg";
 import { dashboardMetrics } from "@/lib/hair";
 import { dayEvents, jobs, moneyByMonth, photoPair, type DayEvent, type Job } from "@/lib/day";
@@ -30,7 +31,7 @@ export default async function DashboardPage() {
     : { demos: 0 };
   const todo = jobs(s, user, waiting);
 
-  const doctors = s.users.filter((u) => u.role === "doctor" || events.some((e) => e.doctorId === u.id)).filter((u) => u.active || events.some((e) => e.doctorId === u.id));
+  const doctors = [...new Set([...doctorsHere(s), ...s.users.filter((u) => events.some((e) => e.doctorId === u.id))])];
   const lanes = owner
     ? [
         ...doctors.map((d) => ({ label: shortName(d.name), events: events.filter((e) => e.doctorId === d.id) })),

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { worksAt } from "@/lib/clinics";
+import { can } from "@/lib/access";
 import { weekOfCare } from "@/lib/hair";
 import { careState, NEED_LABEL, NEEDS, PROBLEM, progressPair, type Need } from "@/lib/patient-care";
 import { VIEW_LABEL } from "@/lib/constants";
@@ -27,7 +28,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
   const doctor = sp.doctor ?? "";
   const need = NEEDS.find((n) => n === sp.need);
   const s = await db();
-  const doctors = s.users.filter((u) => u.role === "doctor").map((d) => ({ id: d.id, name: d.name }));
+  const doctors = s.users.filter((u) => u.role === "doctor" && (s.clinics.some((c) => worksAt(u, c.id)) || s.patients.some((p) => p.doctorId === u.id))).map((d) => ({ id: d.id, name: d.name }));
   const query = q.toLowerCase();
 
   const found = s.patients
@@ -45,7 +46,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
     Object.entries({ q, status: status === "active" ? "" : status, doctor, need, ...change }).forEach(([k, v]) => v && u.set(k, v));
     return u.size ? `/patients?${u}` : "/patients";
   };
-  const canEnrol = CAN.enrol.includes(user.role);
+  const canEnrol = can(user, "enrol");
   const anyone = s.patients.some((p) => p.status !== "erased");
   const waiting = found.filter((r) => r.needs.length).length;
   const doctorName = (id: number) => doctors.find((d) => d.id === id)?.name;

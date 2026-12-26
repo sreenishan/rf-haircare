@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { q } from "@/lib/pg";
 import { requireUser } from "@/lib/auth";
-import { CAN, landingFor } from "@/lib/access";
+import { landingFor, can } from "@/lib/access";
 import { setDemoContacted } from "@/app/actions/demo";
 import { Card, CardHead, Initials, SoftEmpty, SoftPage, softPrimary, softQuiet } from "@/components/ui/soft";
 import { cn, fmtDateTime } from "@/lib/utils";
@@ -13,7 +13,7 @@ type Row = { id: string; name: string; clinic: string; mobile: string; email: st
 
 export default async function DemoRequestsPage() {
   const me = await requireUser();
-  if (!CAN.demoRequests.includes(me.role)) redirect(landingFor(me.role));
+  if (!can(me, "demoRequests")) redirect(landingFor(me));
   const rows = await q<Row>(
     `SELECT id, name, clinic, mobile, email, city, message, created_at, contacted_at FROM demo_requests
       ORDER BY contacted_at IS NOT NULL, created_at DESC LIMIT 200`

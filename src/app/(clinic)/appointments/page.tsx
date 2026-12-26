@@ -3,9 +3,11 @@ import { ChevronLeft, ChevronRight, Plus, Video } from "lucide-react";
 import { db } from "@/lib/store";
 import { markCancelSeen } from "@/app/actions/appointments";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { clinicById, doctorsHere } from "@/lib/clinics";
+import { can } from "@/lib/access";
 import { busyTimes, dayEvents, type DayEvent } from "@/lib/day";
 import { CANCELLED_BY_PATIENT, ONLINE, cancelAlerts, consentMissing, visitName, visitRequests } from "@/lib/first-visit";
+import { DAY, awayOn } from "@/lib/leave";
 import { clockLabel } from "@/lib/slots";
 import { ErrorBanner } from "@/components/form-bits";
 import { LiveRefresh } from "@/components/dashboard/live-refresh";
@@ -38,8 +40,8 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
   const day = date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(new Date(`${date}T00:00:00`).getTime()) ? isoDay(new Date(`${date}T00:00:00`)) : now.today;
   const start = new Date(`${day}T00:00:00`);
   const back = `/appointments?date=${day}`;
-  const canEnrol = CAN.enrol.includes(user.role);
-  const doctors = s.users.filter((u) => u.role === "doctor" && u.active).map((u) => ({ id: u.id, name: u.name }));
+  const canEnrol = can(user, "enrol");
+  const doctors = doctorsHere(s).map((u) => ({ id: u.id, name: u.name, clinicIds: u.clinicIds ?? [] }));
   const nameOf = new Map(s.users.map((u) => [u.id, u.name]));
   const patientByPhone = new Map(s.patients.filter((p) => p.status !== "erased").map((p) => [p.phone, p]));
   const busy = busyTimes(s, now.today);
@@ -80,6 +82,8 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
       date: isoDay(at),
       start: at.getHours() * 60 + at.getMinutes(),
       minutes: a.durationMin,
+      clinicId: a.clinicId,
+      clinic: s.clinics.length > 1 ? clinicById(s, a.clinicId).name : undefined,
       doctorId: a.doctorId,
       doctor: a.doctorId ? nameOf.get(a.doctorId) ?? "–" : "Any doctor",
       concern: a.concern,
@@ -99,10 +103,16 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
     };
   });
 
+  // Who is away on this day: "on leave", "not in" or the hours.
+  const away = s.clinics.flatMap((c) => doctorsHere(s, c.id).flatMap((d) => awayOn(s, d, day, c.id).slice(0, 1).map((p) => {
+    const at = s.clinics.length > 1 ? ` at ${c.name}` : "";
+    return p.start === 0 && p.end === DAY ? `${d.name} is ${p.why === "leave" ? "on leave" : `not in${at}`}` : `${d.name} is away from ${clockLabel(p.start)} to ${p.end === DAY ? "midnight" : clockLabel(p.end)}`;
+  })));
+
   const dayName = start.toLocaleDateString("en-IN", { weekday: "long" });
 
   return (
-    <VisitPanels visits={info} plan={{ doctors, busy, now, day, back, canEnrol, ownDoctorId: user.role === "doctor" ? user.id : undefined }}>
+    <VisitPanels visits={info} plan={{ clinics: s.clinics.map((c) => ({ id: c.id, name: c.name })), doctors, busy, now, day, back, canEnrol, ownDoctorId: user.role === "doctor" ? user.id : undefined }}>
       <div data-soft className="space-y-[18px] text-[#0c291d]">
         <LiveRefresh />
         <header className="flex flex-wrap items-center justify-between gap-[16px]">
@@ -122,6 +132,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
           </div>
         </header>
         <ErrorBanner message={error} />
+        {away.length > 0 && <p className="rounded-[13px] bg-[#fdf0d8] px-[16px] py-[11px] text-[15px] text-[#7d4205]">{[...new Set(away)].join(". ")}.</p>}
 
         {asked.length > 0 && (
           <Card className="border-[#a1a88d]">
@@ -211,7 +222,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
                 <h2 className="flex justify-between px-[14px] pb-[8px] pt-[16px] text-[15px] font-semibold sm:px-[20px]">{g.title}<span className="font-normal text-[#2f5242]">{g.rows.length}</span></h2>
                 <ul>
                   {g.rows.map((r) => (
-                    <VisitRow key={r.e.key} r={r} tone={g.tone} doctor={r.e.doctorId ? nameOf.get(r.e.doctorId) ?? "–" : "Any doctor"} back={back} canEnrol={canEnrol} isToday={day === now.today} isDoctor={user.role === "doctor"} />
+                    <VisitRow key={r.e.key} r={r} tone={g.tone} doctor={`${r.e.doctorId ? nameOf.get(r.e.doctorId) ?? "–" : "Any doctor"}${s.clinics.length > 1 ? `, ${clinicById(s, r.e.clinicId).name}` : ""}`} back={back} canEnrol={canEnrol} isToday={day === now.today} isDoctor={user.role === "doctor"} />
                   ))}
                 </ul>
               </section>

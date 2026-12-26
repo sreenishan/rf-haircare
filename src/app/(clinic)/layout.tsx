@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth";
-import { NAV_BY_ROLE, canAccess, landingFor } from "@/lib/access";
+import { getCurrentUser } from "@/lib/auth";
+import { clinicsOf } from "@/lib/clinics";
+import { can, canAccess, landingFor, navFor } from "@/lib/access";
 import { ROLE_LABEL } from "@/lib/constants";
 import { missedReviews } from "@/lib/day";
+import { queueToday } from "@/lib/queue";
 import { followUpCount, followUps } from "@/lib/followups";
 import { openQuestions } from "@/lib/questions";
 import { CallAlert } from "@/components/call/call-alert";
@@ -16,38 +18,42 @@ import { ShellFrame } from "@/components/shell-frame";
 import { SoftPage, softPrimary } from "@/components/ui/soft";
 
 export default async function ClinicLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser();
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
   if (user.role === "patient") redirect("/app");
   const pathname = (await headers()).get("x-pathname") ?? "/";
   if (user.mustChangePassword && pathname !== "/account") redirect("/account?first=1");
-  const allowed = canAccess(user.role, pathname);
+  const allowed = canAccess(user, pathname);
   const s = await db();
   const counts: Record<string, number> = {
     "/appointments": visitRequests(s, user).length + cancelAlerts(s, user).length,
+    "/queue": queueToday(s, user).filter((x) => x.stage === "waiting").length,
     "/questions": user.role === "doctor" ? openQuestions(s, user).length : 0,
     "/followups": followUpCount(followUps(s, user), user.role),
     "/reviews": missedReviews(s, user).length,
     "/patients/referrals": s.skinReferrals.filter((r) => r.status === "pending").length,
   };
-  if (user.role === "owner") {
+  if (can(user, "demoRequests")) {
     const [w] = await q<{ demos: number }>("SELECT count(*)::int AS demos FROM demo_requests WHERE contacted_at IS NULL");
     counts["/demo-requests"] = w.demos;
   }
-  const nav = NAV_BY_ROLE[user.role].map((n) => ({ ...n, count: counts[n.href] || undefined }));
+  const mine = clinicsOf(s, user);
+  const nav = navFor(user).map((n) => ({ ...n, count: counts[n.href] || undefined }));
   return (
     <ShellFrame
       nav={nav}
       user={{ name: user.name, title: user.title }}
       roleLabel={ROLE_LABEL[user.role]}
-      clinicName={s.settings.clinicName}
+      clinics={mine.map((c) => ({ id: c.id, name: c.name }))}
+      clinicId={s.clinics.length === 1 ? s.clinics[0].id : undefined}
       flash={await readFlash()}
     >
       {user.role === "doctor" && <CallAlert side="doctor" />}
       {allowed ? (
         children
       ) : (
-        <SoftPage title="You can't open this page" text={`You are signed in as ${ROLE_LABEL[user.role]}, and this role does not include it.`}>
-          <Link href={landingFor(user.role)} className={softPrimary}>Go to my pages</Link>
+        <SoftPage title="You can't open this page" text={`You are signed in as ${ROLE_LABEL[user.role]}, and your rights do not include it. The clinic owner can change that.`}>
+          <Link href={landingFor(user)} className={softPrimary}>Go to my pages</Link>
         </SoftPage>
       )}
     </ShellFrame>

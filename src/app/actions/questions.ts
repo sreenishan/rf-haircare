@@ -4,7 +4,6 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { audit, db, nextId, tx } from "@/lib/store";
 import { authorize, authorizePatient } from "@/lib/auth";
-import { CAN } from "@/lib/access";
 import { flash } from "@/lib/flash";
 import { removePhotos, savePhoto } from "@/lib/photo-storage";
 import { MAX_PHOTOS, MAX_PHOTO_BYTES, TOPIC, recordConsent } from "@/lib/questions";
@@ -62,7 +61,7 @@ export async function askDoctor(_prev: FormResult, fd: FormData): Promise<FormRe
 
 /** The doctor's answer. It can ask the patient to book a video call or a visit. */
 export async function answerQuestion(_prev: FormResult, fd: FormData): Promise<FormResult> {
-  const user = await authorize(CAN.clinicalWrite);
+  const user = await authorize("clinicalWrite");
   const id = Number(str(fd, "id"));
   const answer = str(fd, "answer").slice(0, 2000);
   const step = str(fd, "nextStep");

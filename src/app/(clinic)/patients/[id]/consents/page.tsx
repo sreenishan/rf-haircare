@@ -1,6 +1,6 @@
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { CONSENT_HELP, CONSENT_LABEL } from "@/lib/constants";
 import { grantConsent, revokeConsent } from "@/app/actions/privacy";
 import { Panel, EmptyState } from "@/components/ui/panel";
@@ -23,7 +23,7 @@ export default async function ConsentsPage({ params, searchParams }: { params: P
   const consents = s.consents.filter((c) => c.patientId === id).sort((a, b) => b.grantedAt.localeCompare(a.grantedAt));
   const exports = s.exportLog.filter((e) => e.patientId === id);
   const erasure = s.erasureRequests.filter((e) => e.patientId === id);
-  const canEdit = CAN.consents.includes(user.role);
+  const canEdit = can(user, "consents");
 
   return (
     <div className="grid grid-cols-12 gap-[20px]">

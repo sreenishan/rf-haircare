@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Camera, Columns2 } from "lucide-react";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { ALL_VIEWS, VIEW_LABEL, requiredViews } from "@/lib/constants";
 import { withdrawRelease } from "@/app/actions/clinical";
 import { Panel, EmptyState } from "@/components/ui/panel";
@@ -27,7 +27,7 @@ export default async function PhotosPage({ params, searchParams }: { params: Pro
   const source = sp.source === "clinic" || sp.source === "home" ? sp.source : "all";
   const list = all.filter((ph) => ph.view === view && (source === "all" || ph.source === source));
   const releases = s.releases.filter((r) => r.patientId === id).sort((a, b) => b.releasedAt.localeCompare(a.releasedAt));
-  const canClinical = CAN.clinicalWrite.includes(user.role);
+  const canClinical = can(user, "clinicalWrite");
   const q = (o: Record<string, string | undefined>) => {
     const u = new URLSearchParams();
     const merged = { view, source: source === "all" ? undefined : source, ...o };
@@ -46,7 +46,7 @@ export default async function PhotosPage({ params, searchParams }: { params: Pro
                 <Columns2 size={15} /> Compare
               </Link>
             )}
-            {CAN.photos.includes(user.role) && (
+            {can(user, "photos") && (
               <Link href={`/patients/${id}/photos/capture`} className={buttonVariants({ size: "sm" })}>
                 <Camera size={15} /> Take standard photos
               </Link>

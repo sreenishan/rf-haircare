@@ -6,6 +6,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut, Menu, X } from "lucide-react";
 import { navIcon } from "@/components/nav-icons";
+import { GlobalSearch } from "@/components/global-search";
+import { ClinicSwitch } from "@/components/clinic-switch";
 import { Toaster } from "@/components/toaster";
 import { signOut } from "@/app/actions/auth";
 import type { NavItem } from "@/lib/access";
@@ -29,14 +31,17 @@ export function ShellFrame({
   nav,
   user,
   roleLabel,
-  clinicName,
+  clinics,
+  clinicId,
   flash,
   children,
 }: {
   nav: NavItem[];
   user: { name: string; title: string };
   roleLabel: string;
-  clinicName: string;
+  /** The clinics this person works at, and the one they look at (none = all of them). */
+  clinics: { id: number; name: string }[];
+  clinicId?: number;
   flash: Flash | null;
   children: React.ReactNode;
 }) {
@@ -125,9 +130,14 @@ export function ShellFrame({
             <Menu size={20} />
           </button>
           <div className="min-w-0 flex-1 truncate text-[14px] text-[#d7d0b3] lg:text-ink-3">
-            <span className="font-semibold text-white lg:text-ink">{clinicName}</span>
-            <span className="hidden sm:inline"> · Hair &amp; Scalp service</span>
+            {clinics.length > 1 ? <ClinicSwitch clinics={clinics} current={clinicId} /> : (
+              <>
+                <span className="font-semibold text-white lg:text-ink">{clinics[0]?.name ?? "No clinic yet"}</span>
+                <span className="hidden sm:inline"> · Hair &amp; Scalp service</span>
+              </>
+            )}
           </div>
+          <GlobalSearch nav={nav} />
           <div className="flex items-center gap-[10px]">
             <Link href="/account" aria-label="My account" className="flex size-[40px] items-center justify-center rounded-full bg-white/15 text-[13px] font-bold lg:bg-[#efe1bf] lg:text-[#123b2b]">
               {initials(user.name)}

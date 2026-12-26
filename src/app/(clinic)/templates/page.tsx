@@ -1,6 +1,6 @@
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { removeRegimenTemplate, saveExpectNote, saveTemplateList } from "@/app/actions/templates";
 import { Panel } from "@/components/ui/panel";
 import { SoftPage } from "@/components/ui/soft";
@@ -16,7 +16,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
   const user = await requireUser();
   const { error } = await searchParams;
   const t = (await db()).templates;
-  const canEdit = CAN.templates.includes(user.role);
+  const canEdit = can(user, "templates");
 
   const lists = [
     { key: "diagnoses", title: "Diagnosis pick-list", help: "One diagnosis per line. Doctors pick from this list on the case sheet.", value: t.diagnoses.join("\n"), rows: 9 },

@@ -1,19 +1,20 @@
 import "server-only";
 import { nextId } from "./store";
+import { nextDayIn } from "./leave";
 import { INTAKE_OPTIONS, isNone } from "./constants";
 import { addDays, isoDay, str } from "./utils";
 import type { IntakeAnswers, Store } from "./types";
 
 /** Write helpers shared by server actions. Not server actions themselves. */
 
-/** Books every review at the doctor's set points from the enrolment date. */
+/** Books every review at the doctor's set points from the enrolment date, or the next day the doctor is in. */
 export function bookStandardReviews(s: Store, patientId: number, from: Date) {
   for (const w of s.templates.reviewWeeks) {
     s.reviews.push({
       id: nextId(s, "reviews"),
       patientId,
       label: `${w}-week review`,
-      dueDate: isoDay(addDays(from, w * 7)),
+      dueDate: nextDayIn(s, patientId, isoDay(addDays(from, w * 7)), "11:00"),
       mode: "in_clinic",
       status: "scheduled",
       slot: "11:00",

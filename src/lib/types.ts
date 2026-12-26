@@ -5,6 +5,8 @@
  * docs/SCHEMA.md for the tables and how they map onto RF Health.
  */
 
+import type { Permission } from "./access";
+
 export type Role = "doctor" | "staff" | "owner" | "patient";
 
 export interface User {
@@ -18,6 +20,46 @@ export interface User {
   /** Deactivated users cannot sign in; their name stays on past records. */
   active: boolean;
   createdAt: string;
+  /** Doctors and staff: the clinics they work at. Owners see every clinic. */
+  clinicIds?: number[];
+  /** Rights the owner switched on or off for this person; anything missing follows the role. */
+  permissions?: Partial<Record<Permission, boolean>>;
+  /** Doctors: weekdays they are not in, per clinic (0 = Sunday). */
+  weeklyOff?: Record<string, number[]>;
+  /** Doctor's profile, printed on prescriptions. */
+  qualifications?: string;
+  registrationNo?: string;
+  speciality?: string;
+  experienceYears?: number;
+  /** Stored file name of the signature picture. */
+  signatureFile?: string;
+}
+
+/** One clinic (branch). Its code starts the patient numbers made there and never changes. */
+export interface Clinic {
+  id: number;
+  name: string;
+  code: string;
+  address: string;
+  phone: string;
+  createdAt: string;
+}
+
+/** Days a doctor is away, or comes in on a usual day off. */
+export interface DoctorLeave {
+  id: number;
+  doctorId: number;
+  kind: "leave" | "extra";
+  fromDate: string;
+  toDate: string;
+  /** Minutes after midnight, for part of one day. */
+  fromMin?: number;
+  toMin?: number;
+  /** Only for "extra": the clinic they come to. */
+  clinicId?: number;
+  note: string;
+  addedBy: string;
+  addedAt: string;
 }
 
 export type Sex = "M" | "F" | "O";
@@ -25,6 +67,7 @@ export type PatientStatus = "active" | "completed" | "discontinued" | "erased";
 
 export interface Patient {
   id: number;
+  clinicId: number;
   uhid: string;
   name: string;
   age: number;
@@ -52,6 +95,7 @@ export interface Patient {
 /** A first visit booked before the person is a hair patient, or a video call a patient asked for. */
 export interface Appointment {
   id: number;
+  clinicId: number;
   name: string;
   phone: string;
   age?: number;
@@ -79,8 +123,23 @@ export interface Appointment {
   purpose: "first" | "video";
 }
 
+/** Someone at the clinic today: when they arrived, were called in and left. */
+export interface QueueEntry {
+  id: number;
+  clinicId: number;
+  /** "a12" appointment, "r4" review, "s9" session, "w3" came without a booking. */
+  ref: string;
+  patientId?: number;
+  doctorId?: number;
+  reason: string;
+  arrivedAt: string;
+  calledAt?: string;
+  doneAt?: string;
+}
+
 export interface SkinReferral {
   id: number;
+  clinicId: number;
   uhid: string;
   name: string;
   age: number;
@@ -417,9 +476,15 @@ export interface Settings {
 
 export interface Store {
   seq: Record<string, number>;
+  /** The whole database, when this one holds only some of the clinics. */
+  all?: Store;
+  /** The clinics in view. */
+  clinics: Clinic[];
+  leaves: DoctorLeave[];
   users: User[];
   patients: Patient[];
   appointments: Appointment[];
+  queue: QueueEntry[];
   skinReferrals: SkinReferral[];
   intakes: Intake[];
   caseSheets: CaseSheet[];

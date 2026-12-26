@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { scalesFor, SCALE_LABEL } from "@/lib/constants";
 import { saveCaseSheet, saveGrading } from "@/app/actions/clinical";
 import { Panel, EmptyState } from "@/components/ui/panel";
@@ -23,7 +23,7 @@ export default async function CaseSheetPage({ params, searchParams }: { params: 
   const p = s.patients.find((x) => x.id === id)!;
   const sheets = s.caseSheets.filter((c) => c.patientId === id).sort((a, b) => b.signedAt.localeCompare(a.signedAt));
   const grades = s.gradings.filter((g) => g.patientId === id).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
-  const canWrite = CAN.clinicalWrite.includes(user.role);
+  const canWrite = can(user, "clinicalWrite");
   const docName = (uid: number) => s.users.find((u) => u.id === uid)?.name ?? "–";
   const t = s.templates;
 

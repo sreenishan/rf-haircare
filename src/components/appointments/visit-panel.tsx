@@ -7,7 +7,7 @@ import { useFormStatus } from "react-dom";
 import { X } from "lucide-react";
 import { answerRequest, bookAppointment, rescheduleAppointment, setAppointmentStatus, startCare, whoHasNumber } from "@/app/actions/appointments";
 import { softBtn, softDanger, softPrimary, softQuiet } from "@/components/ui/soft";
-import { DURATIONS, PARTS, clockLabel, freeTimes, isFree, toMinutes, toTime, type Busy, type Clock } from "@/lib/slots";
+import { DURATIONS, PARTS, awayAllDay, clockLabel, freeTimes, isFree, toMinutes, toTime, type Busy, type Clock } from "@/lib/slots";
 import { addDays, cn, isoDay } from "@/lib/utils";
 
 export type VisitInfo = {
@@ -19,6 +19,9 @@ export type VisitInfo = {
   date: string;
   start: number;
   minutes: number;
+  clinicId: number;
+  /** Only when several clinics are in view. */
+  clinic?: string;
   doctorId?: number;
   doctor: string;
   concern: string;
@@ -43,7 +46,7 @@ export type VisitInfo = {
   callHref?: string;
 };
 
-type Plan = { doctors: { id: number; name: string }[]; busy: Busy[]; now: Clock; day: string; back: string; canEnrol: boolean; ownDoctorId?: number };
+type Plan = { clinics: { id: number; name: string }[]; doctors: { id: number; name: string; clinicIds: number[] }[]; busy: Busy[]; now: Clock; day: string; back: string; canEnrol: boolean; ownDoctorId?: number };
 type View = { kind: "book"; doctorId?: number; start?: number } | { kind: "visit" | "move" | "cancel" | "decline"; id: number };
 
 const Ctx = createContext<(v: View) => void>(() => {});
@@ -164,6 +167,7 @@ function Details({ v, plan, onClose }: { v: VisitInfo; plan: Plan; onClose: () =
     ["Wants to move from", v.movedFrom],
     ["Visit", v.kind],
     ["Length", `${v.minutes} minutes`],
+    ["Clinic", v.clinic],
     ["Doctor", v.doctor],
     ["Problem", v.concern],
     ["Mobile", v.phone],
@@ -244,22 +248,26 @@ function dayLabel(date: string, today: string) {
   return date === today ? "Today" : new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 }
 
-type When = { doctorId?: number; date: string; start: number | null; minutes: number; other: boolean };
+type When = { clinicId?: number; doctorId?: number; date: string; start: number | null; minutes: number; other: boolean };
 
 /** Doctor, day and time. Shows the doctor's free times; "Another time" takes any minute of the day. */
-function useWhen(plan: Plan, first: { doctorId?: number; date: string; start?: number; minutes?: number }, ignoreVisit?: number) {
-  const ids = plan.doctors.map((d) => d.id);
-  const ask = (w: Pick<When, "doctorId" | "date" | "minutes">) => ({ busy: plan.busy, doctors: ids, doctorId: w.doctorId, date: w.date, minutes: w.minutes, ignoreVisit });
+function useWhen(plan: Plan, first: { clinicId?: number; doctorId?: number; date: string; start?: number; minutes?: number }, ignoreVisit?: number) {
+  const doctorsAt = (clinicId?: number) => plan.doctors.filter((d) => clinicId && d.clinicIds.includes(clinicId));
+  const ask = (w: Pick<When, "clinicId" | "doctorId" | "date" | "minutes">) => ({ busy: plan.busy, clinicId: w.clinicId, doctors: doctorsAt(w.clinicId).map((d) => d.id), doctorId: w.doctorId, date: w.date, minutes: w.minutes, ignoreVisit });
   const [w, setW] = useState<When>(() => {
-    const base = { doctorId: first.doctorId && ids.includes(first.doctorId) ? first.doctorId : undefined, date: first.date < plan.now.today ? plan.now.today : first.date, minutes: first.minutes ?? 30 };
+    const clinicId = first.clinicId ?? (plan.clinics.length === 1 ? plan.clinics[0].id : undefined);
+    const base = { clinicId, doctorId: first.doctorId && doctorsAt(clinicId).some((d) => d.id === first.doctorId) ? first.doctorId : undefined, date: first.date < plan.now.today ? plan.now.today : first.date, minutes: first.minutes ?? 30 };
     const start = first.start ?? null;
     const listed = start !== null && freeTimes(ask(base), plan.now).includes(start);
     const passed = start === null || first.date < plan.now.today || (first.date === plan.now.today && start < plan.now.minute);
     return { ...base, start: listed || !passed ? start : null, other: !listed && !passed };
   });
+  const doctors = doctorsAt(w.clinicId);
   const times = freeTimes(ask(w), plan.now);
+  const gone = (date: string) => awayAllDay({ ...ask(w), date });
   const set = (o: Partial<When>) => setW((old) => {
     const next = { ...old, ...o };
+    if (next.doctorId && !doctorsAt(next.clinicId).some((d) => d.id === next.doctorId)) next.doctorId = undefined;
     if (!next.other && next.start !== null && !freeTimes(ask(next), plan.now).includes(next.start)) next.start = null;
     return next;
   });
@@ -274,10 +282,18 @@ function useWhen(plan: Plan, first: { doctorId?: number; date: string; start?: n
 
   const fields = (
     <>
+      {first.clinicId === undefined && plan.clinics.length > 1 && (
+        <fieldset className="mb-[16px]">
+          <legend className={label}>Clinic</legend>
+          <div className="flex flex-wrap gap-[7px]">
+            {plan.clinics.map((c) => <button key={c.id} type="button" aria-pressed={w.clinicId === c.id} onClick={() => set({ clinicId: c.id, doctorId: w.doctorId ?? plan.ownDoctorId })} className={chipOf(w.clinicId === c.id)}>{c.name}</button>)}
+          </div>
+        </fieldset>
+      )}
       <fieldset className="mb-[16px]">
         <legend className={label}>Doctor</legend>
         <div className="flex flex-wrap gap-[7px]">
-          {[{ id: undefined, name: "Any doctor" }, ...plan.doctors].map((d) => (
+          {[{ id: undefined, name: "Any doctor" }, ...doctors].map((d) => (
             <button key={d.id ?? 0} type="button" aria-pressed={w.doctorId === d.id} onClick={() => set({ doctorId: d.id })} className={chipOf(w.doctorId === d.id)}>{d.name}</button>
           ))}
         </div>
@@ -285,12 +301,13 @@ function useWhen(plan: Plan, first: { doctorId?: number; date: string; start?: n
       <fieldset className="mb-[16px]">
         <legend className={label}>Day</legend>
         <div className="flex flex-wrap gap-[7px]">
-          {days.map((d) => <button key={d} type="button" aria-pressed={w.date === d} onClick={() => set({ date: d })} className={chipOf(w.date === d)}>{dayLabel(d, plan.now.today)}</button>)}
+          {days.map((d) => <button key={d} type="button" aria-pressed={w.date === d} onClick={() => set({ date: d })} className={cn(chipOf(w.date === d), gone(d) && w.date !== d && "text-[#6b5a3a] line-through")}>{dayLabel(d, plan.now.today)}{gone(d) && <span className="sr-only"> (away)</span>}</button>)}
           <label className="flex items-center gap-[8px] text-[14px] text-[#2f5242]">
             Other day
             <input type="date" min={plan.now.today} max={isoDay(addDays(plan.now.today, 180))} value={w.date} onChange={(e) => e.target.value && set({ date: e.target.value })} className={cn(input, "h-[42px] w-[150px]", !days.includes(w.date) && "border-accent ring-1 ring-accent")} />
           </label>
         </div>
+        {gone(w.date) && <p role="status" className="mt-[9px] rounded-[11px] bg-[#fdf0d8] px-[13px] py-[9px] text-[14.5px] text-[#7d4205]">{w.doctorId ? `${doctors.find((d) => d.id === w.doctorId)?.name} is away on this day.` : "No doctor is in on this day."} Choose another day{w.doctorId && doctors.length > 1 ? " or doctor" : ""}.</p>}
       </fieldset>
       <fieldset className="mb-[16px]">
         <legend className={label}>Time</legend>
@@ -303,14 +320,14 @@ function useWhen(plan: Plan, first: { doctorId?: number; date: string; start?: n
           {!w.other && shown.map((t) => <button key={t} type="button" aria-pressed={!w.other && w.start === t} onClick={() => set({ start: t, other: false })} className={chipOf(!w.other && w.start === t, true)}>{clockLabel(t)}</button>)}
           <button type="button" aria-pressed={w.other} onClick={() => set({ other: true })} className={chipOf(w.other)}>Another time</button>
         </div>
-        {!w.other && shown.length === 0 && <p className="mt-[8px] text-[14px] text-[#2f5242]">No free time in the {PARTS[part].name.toLowerCase()}. Try another part of the day.</p>}
+        {!w.other && shown.length === 0 && !gone(w.date) && <p className="mt-[8px] text-[14px] text-[#2f5242]">{!w.clinicId ? "Choose the clinic first." : <>No free time in the {PARTS[part].name.toLowerCase()}. Try another part of the day.</>}</p>}
         {w.other && (
           <label className="mt-[10px] flex items-center gap-[10px] text-[14.5px]">
             Time
             <input type="time" step={300} value={w.start === null ? "" : toTime(w.start)} onChange={(e) => set({ start: e.target.value ? toMinutes(e.target.value) : null })} className={cn(input, "w-[150px]")} />
           </label>
         )}
-        {taken && <p className="mt-[8px] text-[14px] font-medium text-[#8f4a06]">The doctor already has something at this time.</p>}
+        {taken && <p className="mt-[8px] text-[14px] font-medium text-[#8f4a06]">The doctor is away or already has something at this time.</p>}
       </fieldset>
       <fieldset className="mb-[16px]">
         <legend className={label}>Length in minutes</legend>
@@ -318,13 +335,14 @@ function useWhen(plan: Plan, first: { doctorId?: number; date: string; start?: n
           {DURATIONS.map((m) => <button key={m} type="button" aria-pressed={w.minutes === m} onClick={() => set({ minutes: m })} className={chipOf(w.minutes === m)}>{m}</button>)}
         </div>
       </fieldset>
+      <input type="hidden" name="clinicId" value={w.clinicId ?? ""} />
       <input type="hidden" name="date" value={w.date} />
       <input type="hidden" name="time" value={w.start === null ? "" : toTime(w.start)} />
       <input type="hidden" name="doctorId" value={w.doctorId ?? ""} />
       <input type="hidden" name="duration" value={w.minutes} />
     </>
   );
-  const words = w.start === null ? null : `${dayLabel(w.date, plan.now.today).replace("Today", "today")}, ${clockLabel(w.start)}`;
+  const words = w.start === null || !w.clinicId ? null : `${dayLabel(w.date, plan.now.today).replace("Today", "today")}, ${clockLabel(w.start)}`;
   return { fields, words };
 }
 
@@ -404,7 +422,7 @@ function BookForm({ plan, start, doctorId, onDone }: { plan: Plan; start?: numbe
 }
 
 function MoveForm({ v, plan, onDone }: { v: VisitInfo; plan: Plan; onDone: () => void }) {
-  const when = useWhen(plan, { doctorId: v.doctorId, date: v.date, start: v.start, minutes: v.minutes }, v.id);
+  const when = useWhen(plan, { clinicId: v.clinicId, doctorId: v.doctorId, date: v.date, start: v.start, minutes: v.minutes }, v.id);
   const { error, pending, onSubmit } = useSend(rescheduleAppointment, onDone);
   return (
     <form onSubmit={onSubmit} className="flex flex-1 flex-col">

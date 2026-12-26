@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/store";
+import { requireUser } from "@/lib/auth";
 import { packagePaid } from "@/lib/hair";
+import { clinicDetails, clinicOfPatient } from "@/lib/clinics";
 import { Letterhead } from "@/components/letterhead";
 import { fmtDate, inr } from "@/lib/utils";
 
@@ -9,6 +11,7 @@ export const metadata = { title: "Invoice" };
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
+  await requireUser();
   const s = await db();
   const k = s.packages.find((x) => x.id === id);
   if (!k) notFound();
@@ -16,7 +19,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const paid = packagePaid(k);
   return (
     <article className="print-sheet text-[12.5px] text-ink">
-      <Letterhead clinic={s.settings} title="Package invoice" />
+      <Letterhead clinic={clinicDetails(clinicOfPatient(s, p))} title="Package invoice" />
       <section className="mb-[16px] grid grid-cols-2 gap-[6px]">
         <p><span className="text-ink-3">Invoice: </span><span className="font-mono">{k.invoiceNo}</span></p>
         <p><span className="text-ink-3">Date: </span>{fmtDate(k.createdAt)}</p>

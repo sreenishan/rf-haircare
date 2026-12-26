@@ -22,7 +22,8 @@ import {
   validEmail,
   validMobile,
 } from "@/lib/codes";
-import { clinicCodeOk } from "@/lib/clinic-code";
+import { clinicForCode } from "@/lib/clinic-code";
+import { newUhid } from "@/lib/clinics";
 import { sendOtp, smsProvider } from "@/lib/sms";
 import { failPath } from "@/lib/writes";
 import { str } from "@/lib/utils";
@@ -35,7 +36,7 @@ import { str } from "@/lib/utils";
  */
 
 const BACK = "/register";
-/** Signed "id:code" or "id:first": whether the clinic code was given. */
+/** Signed "id:clinic" or "id:first": the clinic whose code was given. */
 const COOKIE = "hs_register";
 const OWNER_EXISTS = "This clinic already has an owner. Ask them for the clinic code, then sign up again.";
 
@@ -74,16 +75,16 @@ async function createOwner(a: NewAccount, verified: boolean): Promise<false> {
   if (!id) return false;
   await startSession(id, "owner");
   await flash(`Welcome, ${a.name}. You're the clinic owner. Your username is ${a.username}; you can also sign in with your email.`);
-  redirect(landingFor("owner"));
+  redirect(landingFor({ role: "owner" }));
 }
 
 /** A doctor or staff member who gave the clinic code: creates the account and signs them in. */
-async function createMember(a: NewAccount, verified: boolean, requestId?: number): Promise<never> {
+async function createMember(a: NewAccount, clinicId: number, verified: boolean, requestId?: number): Promise<never> {
   let id = 0;
   try {
     id = await tx((s, sql) => {
       const id = nextId(s, "users");
-      s.users.push({ id, username: a.username, name: a.name, role: a.role, title: "", active: true, createdAt: new Date().toISOString() });
+      s.users.push({ id, username: a.username, name: a.name, role: a.role, title: "", active: true, createdAt: new Date().toISOString(), clinicIds: [clinicId] });
       sql("UPDATE users SET password_hash = $1, email = $2, mobile = $3, must_change_password = false WHERE id = $4", [a.hash, a.email, a.mobile, id]);
       if (requestId) sql("UPDATE access_requests SET status = 'approved', password_hash = NULL, reviewed_at = now(), user_id = $1 WHERE id = $2", [id, requestId]);
       audit(s, { by: a.name, action: "Account created", detail: `${a.username}, ${a.role}, with the clinic code${verified ? ", email confirmed" : ""}` });
@@ -96,7 +97,7 @@ async function createMember(a: NewAccount, verified: boolean, requestId?: number
   await tellOwners(a);
   await startSession(id, a.role);
   await flash(`Welcome, ${a.name}. Your username is ${a.username}; you can also sign in with your email.`);
-  redirect(landingFor(a.role));
+  redirect(landingFor(a));
 }
 
 async function tellOwners(a: Pick<NewAccount, "name" | "email" | "role">) {
@@ -132,7 +133,8 @@ export async function submitRegistration(fd: FormData) {
   if (confirm && confirm !== password) fail("Passwords do not match.");
   if (fd.get("agree") !== "on") fail("Confirm that you work at this clinic.");
   // Before anything about existing accounts is looked up or shown.
-  if (owners > 0 && !(await clinicCodeOk(str(fd, "clinic_code")))) fail("That clinic code is not correct. Ask the clinic owner for it.");
+  const clinicId = owners > 0 ? await clinicForCode(str(fd, "clinic_code")) : undefined;
+  if (owners > 0 && !clinicId) fail("That clinic code is not correct. Ask the clinic owner for it.");
 
   // Unfinished sign-ups are dropped after a day, or when the same person starts again.
   await q("DELETE FROM access_requests WHERE status IN ('unverified', 'pending') AND (created_at < now() - interval '1 day' OR email = $1)", [email]);
@@ -144,7 +146,7 @@ export async function submitRegistration(fd: FormData) {
 
   if (emailProvider() === null) {
     const account = { name, mobile, email, role, username, hash };
-    if (owners > 0) await createMember(account, false);
+    if (clinicId) await createMember(account, clinicId, false);
     await createOwner(account, false);
     fail(OWNER_EXISTS);
   }
@@ -166,7 +168,7 @@ export async function submitRegistration(fd: FormData) {
     await q("DELETE FROM access_requests WHERE id = $1", [id]);
     fail("We couldn't send the email just now. Try again in a few minutes.");
   }
-  await setFlowCookie(COOKIE, `${id}:${owners > 0 ? "code" : "first"}`, EMAIL_CODE_MINUTES, BACK);
+  await setFlowCookie(COOKIE, `${id}:${clinicId ?? "first"}`, EMAIL_CODE_MINUTES, BACK);
   redirect("/register?step=verify");
 }
 
@@ -260,8 +262,8 @@ export async function verifyPatientRegistration(fd: FormData): Promise<never> {
 
   const [taken] = await q("SELECT 1 FROM users WHERE email = $1", [r.email]);
   if (taken) fail("This email already has an account. Sign in or use Forgot password.", PATIENT_BACK);
-  const [defaultDoctor] = await q<{ id: number }>(
-    `SELECT id FROM users WHERE role IN ('doctor', 'owner') AND active ORDER BY (role = 'doctor') DESC, id LIMIT 1`
+  const [defaultDoctor] = await q<{ id: number; clinic_ids: number[] | null }>(
+    `SELECT id, clinic_ids FROM users WHERE role IN ('doctor', 'owner') AND active ORDER BY (role = 'doctor') DESC, id LIMIT 1`
   );
   if (!defaultDoctor) fail("The clinic has not been set up yet. Please contact the clinic to register.", PATIENT_BACK);
   const username = await usernameFor(r.email);
@@ -277,10 +279,17 @@ export async function verifyPatientRegistration(fd: FormData): Promise<never> {
     const now = new Date();
     let patient = same.length === 1 ? same[0] : undefined;
     const linked = Boolean(patient);
+    // A visit the front desk already booked for them becomes theirs in the app.
+    const booked = s.appointments.filter(
+      (a) => !a.patientId && (a.status === "booked" || a.status === "arrived") && a.phone === r.mobile && first(a.name) === first(r.name) && (!a.sex || a.sex === r.sex)
+    );
     if (!patient) {
+      // They choose their clinic with the first visit; until then it is the doctor's.
+      const clinicId = booked[0]?.clinicId ?? defaultDoctor.clinic_ids?.[0] ?? s.clinics[0].id;
       patient = {
         id: nextId(s, "patients"),
-        uhid: `RFH/${now.getFullYear()}/${String(nextId(s, `uhid${now.getFullYear()}`)).padStart(5, "0")}`,
+        clinicId,
+        uhid: newUhid(s, clinicId, now),
         name: r.name,
         age: r.age,
         sex: r.sex,
@@ -295,10 +304,6 @@ export async function verifyPatientRegistration(fd: FormData): Promise<never> {
       };
       s.patients.push(patient);
     }
-    // A visit the front desk already booked for them becomes theirs in the app.
-    const booked = s.appointments.filter(
-      (a) => !a.patientId && (a.status === "booked" || a.status === "arrived") && a.phone === r.mobile && first(a.name) === first(r.name) && (!a.sex || a.sex === r.sex)
-    );
     for (const a of booked) {
       a.patientId = patient.id;
       if (!linked && a.doctorId) patient.doctorId = a.doctorId;
@@ -336,7 +341,7 @@ export async function verifyRegistration(fd: FormData) {
   const moved = await q("UPDATE access_requests SET status = 'approved', verified_at = now(), reviewed_at = now(), password_hash = NULL WHERE id = $1 AND status = 'unverified' RETURNING id", [id]);
   if (!moved.length) fail("That sign-up was already used. Sign in instead.", "/login");
   const account = { name: r.name, mobile: r.mobile, email: r.email, role: r.role, username: r.username, hash: r.password_hash };
-  if (kind === "code") await createMember(account, true, id);
+  if (Number(kind)) await createMember(account, Number(kind), true, id);
   await createOwner(account, true);
   // Someone else became the owner a moment ago, and this person gave no clinic code.
   fail(OWNER_EXISTS);

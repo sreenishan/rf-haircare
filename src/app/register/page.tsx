@@ -20,7 +20,7 @@ export default async function RegisterPage({
   searchParams: Promise<{ error?: string; step?: string; mode?: string }>;
 }) {
   const me = await getCurrentUser();
-  if (me) redirect(landingFor(me.role));
+  if (me) redirect(landingFor(me));
   const { error, step, mode } = await searchParams;
 
   if (mode === "patient") {

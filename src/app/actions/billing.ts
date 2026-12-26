@@ -4,11 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, db, nextId, tx } from "@/lib/store";
 import { authorize } from "@/lib/auth";
-import { CAN } from "@/lib/access";
 import { flash } from "@/lib/flash";
 import { packagePaid } from "@/lib/hair";
 import { failPath } from "@/lib/writes";
-import { inr, str } from "@/lib/utils";
+import { awayForPatient, nextDayIn } from "@/lib/leave";
+import { inr, isoDay, str } from "@/lib/utils";
 import type { FormResult } from "@/components/ui/side-panel";
 
 function fail(path: string, message: string): never {
@@ -23,7 +23,7 @@ function when(date: string, time: string): Date | null {
 
 /** Sells a package from the clinic's templates and books every session. */
 export async function createPackage(fd: FormData) {
-  const user = await authorize([...CAN.billing, "doctor"]);
+  const user = await authorize("packages");
   const patientId = Number(str(fd, "patientId"));
   const back = `/patients/${patientId}/sessions`;
   const s0 = await db();
@@ -36,6 +36,10 @@ export async function createPackage(fd: FormData) {
   if (!first) fail(back, "Choose the date and time of the first session.");
   if (!Number.isInteger(advance) || advance < 0 || advance > t.price) fail(back, `Advance must be between ₹0 and ${inr(t.price)}.`);
   if (advance > 0 && !["Cash", "UPI", "Card"].includes(mode)) fail(back, "Choose how the advance was paid.");
+
+  const time = str(fd, "firstTime") || "16:00";
+  const gone = awayForPatient(s0, patientId, isoDay(first), time, 45);
+  if (gone) fail(back, gone);
 
   await tx((s) => {
     const id = nextId(s, "packages");
@@ -55,7 +59,7 @@ export async function createPackage(fd: FormData) {
     for (let n = 1; n <= t.sessions; n++) {
       const d = new Date(first);
       d.setDate(d.getDate() + (n - 1) * t.intervalDays);
-      s.treatmentSessions.push({ id: nextId(s, "treatmentSessions"), patientId, packageId: id, number: n, scheduledAt: d.toISOString(), status: "scheduled", consentSigned: false, notes: "" });
+      s.treatmentSessions.push({ id: nextId(s, "treatmentSessions"), patientId, packageId: id, number: n, scheduledAt: when(nextDayIn(s, patientId, isoDay(d), time, 45), time)!.toISOString(), status: "scheduled", consentSigned: false, notes: "" });
     }
     audit(s, { by: user.name, action: "Package sold", patientId, detail: `${t.name}, ${inr(t.price)}, advance ${inr(advance)}` });
   });
@@ -65,7 +69,7 @@ export async function createPackage(fd: FormData) {
 }
 
 export async function recordPayment(_prev: FormResult, fd: FormData): Promise<FormResult> {
-  const user = await authorize(CAN.billing);
+  const user = await authorize("billing");
   const packageId = Number(str(fd, "packageId"));
   const amount = Number(str(fd, "amount"));
   const mode = str(fd, "mode") as "Cash" | "UPI" | "Card";
@@ -88,7 +92,7 @@ export async function recordPayment(_prev: FormResult, fd: FormData): Promise<Fo
 
 /** Logs a session as done: consent must be signed and a note written. */
 export async function completeSession(fd: FormData) {
-  const user = await authorize(CAN.sessions);
+  const user = await authorize("sessions");
   const id = Number(str(fd, "sessionId"));
   const back = str(fd, "back") || "/sessions";
   const notes = str(fd, "notes");
@@ -113,13 +117,16 @@ export async function completeSession(fd: FormData) {
 }
 
 export async function updateSession(fd: FormData) {
-  const user = await authorize(CAN.sessions);
+  const user = await authorize("sessions");
   const id = Number(str(fd, "sessionId"));
   const back = str(fd, "back") || "/sessions";
   const op = str(fd, "op");
   if (op === "reschedule") {
     const d = when(str(fd, "date"), str(fd, "time"));
     if (!d) fail(back, "Choose a valid date and time.");
+    const s0 = await db();
+    const gone = awayForPatient(s0, s0.treatmentSessions.find((t) => t.id === id)?.patientId ?? 0, isoDay(d), str(fd, "time"), 45);
+    if (gone) fail(back, gone);
     await tx((s) => {
       const x = s.treatmentSessions.find((t) => t.id === id);
       if (!x || x.status === "done") return;
@@ -146,7 +153,7 @@ export async function updateSession(fd: FormData) {
 
 /** Moves a product order on: ready to collect, then collected and paid. A finished order stays as it is. */
 export async function updateOrder(_prev: FormResult, fd: FormData): Promise<FormResult> {
-  const user = await authorize(CAN.billing);
+  const user = await authorize("billing");
   const id = Number(str(fd, "orderId"));
   const status = str(fd, "status");
   const mode = str(fd, "mode");

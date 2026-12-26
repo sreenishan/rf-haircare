@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { patientById } from "@/lib/hair";
 import { StatusBadge } from "@/components/ui/badge";
 import { Card, DateRow, SoftEmpty, SoftPage, SoftTabs } from "@/components/ui/soft";
@@ -36,7 +36,7 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
   };
   const current = TABS.find((t) => t.key === tab) ?? TABS[0];
   const rows = sets[current.key];
-  const canAct = CAN.sessions.includes(user.role);
+  const canAct = can(user, "sessions");
 
   return (
     <SoftPage title="Sessions" text="PRP, GFC, microneedling and laser sessions from every package.">

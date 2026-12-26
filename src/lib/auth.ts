@@ -7,7 +7,7 @@ import { db } from "./store";
 import { q } from "./pg";
 import { sha256 } from "./password";
 import { flash } from "./flash";
-import { landingFor } from "./access";
+import { can, canAccess, landingFor, type Permission } from "./access";
 import type { Patient, Role, User } from "./types";
 
 /**
@@ -42,6 +42,8 @@ type SessionRow = {
   created_at: Date;
   must_change_password: boolean;
   patient_status: string | null;
+  clinic_ids: number[] | null;
+  permissions: User["permissions"] | null;
 };
 
 export const getCurrentUser = cache(async (): Promise<SignedInUser | null> => {
@@ -52,7 +54,7 @@ export const getCurrentUser = cache(async (): Promise<SignedInUser | null> => {
        FROM users u LEFT JOIN patients p ON p.id = u.patient_id
       WHERE s.id_hash = $1 AND s.expires_at > now() AND u.id = s.user_id
       RETURNING u.id, u.username, u.name, u.role, u.title, u.patient_id, u.active, u.created_at,
-                u.must_change_password, p.status AS patient_status`,
+                u.must_change_password, u.clinic_ids, u.permissions, p.status AS patient_status`,
     [sha256(id)]
   );
   const r = rows[0];
@@ -67,6 +69,8 @@ export const getCurrentUser = cache(async (): Promise<SignedInUser | null> => {
     patientId: r.patient_id ?? undefined,
     active: r.active,
     createdAt: r.created_at.toISOString(),
+    clinicIds: r.clinic_ids ?? undefined,
+    permissions: r.permissions ?? undefined,
     mustChangePassword: r.must_change_password,
   };
 });
@@ -103,35 +107,43 @@ export async function endAllSessions(userId: number, keepCurrent = false) {
   else await q("DELETE FROM auth_sessions WHERE user_id = $1", [userId]);
 }
 
-/** For pages: the signed-in user, or the login page. */
+/**
+ * For pages: the signed-in user, or the login page. Also stops someone without
+ * the right for this address: the layout alone would miss a move between two
+ * pages, because layouts are not drawn again then.
+ */
 export async function requireUser(): Promise<SignedInUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  const pathname = (await headers()).get("x-pathname");
+  if (pathname && !canAccess(user, pathname)) redirect(landingFor(user));
   return user;
 }
 
 /** For patient-app pages: the signed-in patient and their record. */
 export async function requirePatient(): Promise<{ user: SignedInUser; patient: Patient }> {
   const user = await requireUser();
-  if (user.role !== "patient" || !user.patientId) redirect(landingFor(user.role));
+  if (user.role !== "patient" || !user.patientId) redirect(landingFor(user));
   const patient = (await db()).patients.find((p) => p.id === user.patientId);
   if (!patient || patient.status === "erased") redirect("/login");
   return { user, patient };
 }
 
 /**
- * Gate for server actions. Signed out → login. Signed in without one of
- * `roles` → back where they came from with an error toast. A clinic user who
- * still has a temporary password can only change it.
+ * Gate for server actions. Signed out → login. Signed in without the right →
+ * back where they came from with an error toast. With a list, one of the
+ * rights is enough. A clinic user who still has a temporary password can only
+ * change it.
  */
-export async function authorize(roles: Role[]): Promise<SignedInUser> {
+export async function authorize(need: Permission | Permission[] | "patient" | "doctor"): Promise<SignedInUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.mustChangePassword) redirect("/account?first=1");
-  if (!roles.includes(user.role)) {
-    await flash("Your role does not allow that action.", "error");
+  const allowed = need === "patient" || need === "doctor" ? user.role === need : [need].flat().some((n) => can(user, n));
+  if (!allowed) {
+    await flash("You don't have the right to do that. Ask the clinic owner.", "error");
     const back = (await headers()).get("referer");
-    let path = landingFor(user.role);
+    let path = landingFor(user);
     if (back) {
       try {
         path = new URL(back).pathname + new URL(back).search;
@@ -144,7 +156,7 @@ export async function authorize(roles: Role[]): Promise<SignedInUser> {
 
 /** Patients may act only on their own record. */
 export async function authorizePatient(): Promise<{ user: SignedInUser; patientId: number }> {
-  const user = await authorize(["patient"]);
+  const user = await authorize("patient");
   if (!user.patientId) redirect("/login");
   return { user, patientId: user.patientId };
 }

@@ -7,6 +7,7 @@ import { busyTimes } from "@/lib/day";
 import { CANCELLED_BY_PATIENT, DAYS_AHEAD, NOTICE_MINUTES, ONLINE, VISIT_MINUTES, needsFirstVisit, openVisit, visitName } from "@/lib/first-visit";
 import { flash } from "@/lib/flash";
 import { recordConsent } from "@/lib/questions";
+import { doctorsHere, worksAt } from "@/lib/clinics";
 import { freeTimes, toMinutes } from "@/lib/slots";
 import { audit, nextId, tx } from "@/lib/store";
 import { addDays, fmtDateTime, isoDay, str } from "@/lib/utils";
@@ -40,11 +41,15 @@ export async function saveFirstVisit(_prev: { error?: string }, fd: FormData): P
       audit(s, { by: p.name, action: "Consent given in app", patientId, detail: "Clinical record, with a video booking" });
     }
     if (visit && (visit.status === "arrived" || new Date(visit.scheduledAt).getTime() <= Date.now())) return { error: "Your visit has already started, so it can't be changed here." };
-    const doctors = s.users.filter((u) => u.role === "doctor" && u.active).map((u) => u.id);
+    // A first visit can be at any clinic; after that the patient belongs to one.
+    const asked = Number(str(fd, "clinicId"));
+    if (first && asked && !s.clinics.some((c) => c.id === asked)) return { error: "Choose one of the listed clinics." };
+    const clinicId = first && asked ? asked : visit?.clinicId ?? p.clinicId;
+    const doctors = doctorsHere(s, clinicId).map((u) => u.id);
     if (doctorId && !doctors.includes(doctorId)) return { error: "Choose one of the listed doctors." };
     const clock = new Date();
     const free = freeTimes(
-      { busy: busyTimes(s, isoDay(clock)), doctors, doctorId, date, minutes: visit?.durationMin ?? VISIT_MINUTES, ignoreVisit: visit?.id },
+      { busy: busyTimes(s, isoDay(clock), DAYS_AHEAD + 1), clinicId, doctors, doctorId, date, minutes: visit?.durationMin ?? VISIT_MINUTES, ignoreVisit: visit?.id },
       { today: isoDay(clock), minute: clock.getHours() * 60 + clock.getMinutes() + NOTICE_MINUTES }
     );
     if (!free.includes(toMinutes(time))) return { error: "That time was just taken. Choose another time." };
@@ -52,7 +57,7 @@ export async function saveFirstVisit(_prev: { error?: string }, fd: FormData): P
     if (visit) {
       // A new time needs a new yes from the clinic; they are told which time it was.
       if (visit.status === "booked") visit.movedFrom = visit.scheduledAt;
-      Object.assign(visit, { status: "requested", scheduledAt: at.toISOString(), doctorId, mode, bookedBy: ONLINE, bookedAt: clock.toISOString() });
+      Object.assign(visit, { clinicId, status: "requested", scheduledAt: at.toISOString(), doctorId, mode, bookedBy: ONLINE, bookedAt: clock.toISOString() });
     } else {
       const lately = s.appointments.filter((a) => a.patientId === patientId && clock.getTime() - new Date(a.bookedAt).getTime() < 86_400_000);
       if (lately.length >= 5) return { error: "You have booked and cancelled many times today. Please call the clinic." };
@@ -60,6 +65,7 @@ export async function saveFirstVisit(_prev: { error?: string }, fd: FormData): P
       for (const a of s.appointments) if (a.patientId === patientId && a.status === "requested") Object.assign(a, { status: "cancelled", closedNote: "Not answered in time" });
       s.appointments.push({
         id: nextId(s, "appointments"),
+        clinicId,
         name: p.name,
         phone: p.phone,
         age: p.age,
@@ -78,8 +84,12 @@ export async function saveFirstVisit(_prev: { error?: string }, fd: FormData): P
         bookedAt: clock.toISOString(),
       });
     }
-    // Until the first visit, the patient belongs to the doctor they chose.
-    if (doctorId && needsFirstVisit(s, p)) p.doctorId = doctorId;
+    // Until the first visit, the patient belongs to the clinic and doctor they chose.
+    if (needsFirstVisit(s, p)) {
+      const own = s.users.find((u) => u.id === p.doctorId);
+      p.clinicId = clinicId;
+      p.doctorId = doctorId ?? (own && worksAt(own, clinicId) ? own.id : doctors[0] ?? p.doctorId);
+    }
     audit(s, { by: p.name, action: visit ? "New time asked for online" : `${visitName({ mode, purpose: first ? "first" : "video" })} asked for online`, patientId, detail: fmtDateTime(at) });
     return { moved: Boolean(visit) };
   });

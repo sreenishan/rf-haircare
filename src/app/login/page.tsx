@@ -17,7 +17,7 @@ type SP = { error?: string; tab?: string; step?: string };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<SP> }) {
   const me = await getCurrentUser();
-  if (me) redirect(me.mustChangePassword ? "/account?first=1" : landingFor(me.role));
+  if (me) redirect(me.mustChangePassword ? "/account?first=1" : landingFor(me));
   const { error, tab, step } = await searchParams;
 
   if (tab === "patient") {

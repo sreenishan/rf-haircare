@@ -1,9 +1,12 @@
 import {
   CalendarCheck,
+  CalendarOff,
   CalendarPlus,
+  ChartColumn,
   ClipboardList,
   Inbox,
   LayoutDashboard,
+  ListOrdered,
   MessageCircleQuestion,
   PhoneCall,
   Receipt,
@@ -18,10 +21,13 @@ import {
 
 const ICONS: Record<string, LucideIcon> = {
   CalendarCheck,
+  CalendarOff,
   CalendarPlus,
+  ChartColumn,
   ClipboardList,
   Inbox,
   LayoutDashboard,
+  ListOrdered,
   MessageCircleQuestion,
   PhoneCall,
   Receipt,

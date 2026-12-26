@@ -4,6 +4,7 @@ import { requirePatient } from "@/lib/auth";
 import { busyTimes } from "@/lib/day";
 import { DAYS_AHEAD, NOTICE_MINUTES, VISIT_MINUTES, needsFirstVisit, openVisit } from "@/lib/first-visit";
 import { recordConsent } from "@/lib/questions";
+import { clinicOfPatient, doctorsHere, worksAt } from "@/lib/clinics";
 import { db } from "@/lib/store";
 import { Card, ScreenTitle } from "@/components/app-ui";
 import { FirstVisitForm } from "@/components/first-visit-form";
@@ -22,12 +23,14 @@ export default async function AppVisit({ searchParams }: { searchParams: Promise
   const first = visit ? visit.purpose === "first" : needsFirstVisit(s, p);
   const clock = new Date();
   const started = visit && (visit.status === "arrived" || new Date(visit.scheduledAt) <= clock);
-  const active = s.users.filter((u) => u.role === "doctor" && u.active);
+  // A first visit can be at any clinic; later calls are with the patient's own clinic.
+  const clinics = first ? s.clinics.filter((c) => doctorsHere(s, c.id).length) : [clinicOfPatient(s, p)];
+  const active = doctorsHere(s).filter((u) => clinics.some((c) => worksAt(u, c.id)));
   // A patient in treatment talks to their own doctor.
   const own = active.filter((u) => u.id === p.doctorId);
-  const doctors = (first || !own.length ? active : own).map((u) => ({ id: u.id, name: u.name, title: u.title }));
+  const doctors = (first || !own.length ? active : own).map((u) => ({ id: u.id, name: u.name, title: u.qualifications || u.title, clinicIds: u.clinicIds ?? [] }));
   // Only when each doctor is taken: no names and no visit numbers go to the patient's phone.
-  const busy = busyTimes(s, isoDay(clock)).filter((b) => !visit || b.visitId !== visit.id).map(({ doctorId, date, start, end }) => ({ doctorId, date, start, end }));
+  const busy = busyTimes(s, isoDay(clock), DAYS_AHEAD + 1).filter((b) => !visit || b.visitId !== visit.id).map(({ doctorId, clinicId, away, date, start, end }) => ({ doctorId, clinicId, away, date, start, end }));
 
   return (
     <>
@@ -39,6 +42,7 @@ export default async function AppVisit({ searchParams }: { searchParams: Promise
       ) : (
         <>
           <FirstVisitForm
+            clinics={clinics.map(({ id, name, address }) => ({ id, name, address }))}
             doctors={doctors}
             busy={busy}
             now={{ today: isoDay(clock), minute: clock.getHours() * 60 + clock.getMinutes() + NOTICE_MINUTES }}
@@ -47,7 +51,7 @@ export default async function AppVisit({ searchParams }: { searchParams: Promise
             chooseMode={first}
             online={visit ? visit.mode === "online" : !first || video === "1"}
             needsConsent={recordConsent(s, p.id) !== "yes"}
-            current={visit && { doctorId: visit.doctorId, date: isoDay(new Date(visit.scheduledAt)) }}
+            current={visit && { clinicId: visit.clinicId, doctorId: visit.doctorId, date: isoDay(new Date(visit.scheduledAt)) }}
           />
           {visit && (
             <details className="mt-[12px]">

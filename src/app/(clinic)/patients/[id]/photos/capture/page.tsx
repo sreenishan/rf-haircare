@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { CAN } from "@/lib/access";
+import { can } from "@/lib/access";
 import { ALL_VIEWS, VIEW_LABEL, requiredViews } from "@/lib/constants";
 import { baselineStatus, hasConsent } from "@/lib/hair";
 import { saveClinicPhoto } from "@/app/actions/photos";
@@ -35,7 +35,7 @@ export default async function CapturePage({ params, searchParams }: { params: Pr
       actions={<Link href={`/patients/${id}/photos`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Back to all photos</Link>}
     >
       <ErrorBanner message={sp.error} />
-      {!CAN.photos.includes(user.role) ? (
+      {!can(user, "photos") ? (
         <Notice tone="warn">Clinic staff and doctors take standard photos.</Notice>
       ) : !hasConsent(s, id, "clinical_record") ? (
         <Notice tone="warn">Clinical-record consent is not on file. Record it on the Consent &amp; privacy tab before taking photos.</Notice>

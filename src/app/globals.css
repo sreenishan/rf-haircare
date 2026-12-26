@@ -279,7 +279,7 @@ table {
 .auth {
   color-scheme: dark;
   color: #fff;
-  background: #164734;
+  background: #071d16;
   --color-accent: #5df2a3;
   --color-accent-hover: #7bf7b6;
   --color-accent-soft: rgb(93 242 163 / 0.14);
@@ -308,30 +308,19 @@ table {
 .auth input:-webkit-autofill:focus {
   -webkit-text-fill-color: #fff;
   caret-color: #fff;
-  box-shadow: inset 0 0 0 100px #11392a;
+  box-shadow: inset 0 0 0 100px #142c24;
 }
-/* The 3D hair root. On phones it sits behind the top of the form, on wide screens beside it. */
-.auth-hair { position: absolute; z-index: -10; inset: 0 0 auto; height: 56vh; overflow: hidden; pointer-events: none; }
-.auth-hair::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgb(22 71 52 / 0) 22vh, rgb(22 71 52 / 0.8) 29vh, #164734 38vh);
-}
-.auth-canvas, .auth-picture { position: absolute; inset: 0; width: 100%; height: 100%; }
-.auth-canvas { opacity: 0; transition: opacity 1.1s ease-out; }
-.auth-hair[data-state="ready"] .auth-canvas { opacity: 1; }
-.auth-picture { object-fit: contain; object-position: 72% 0; height: 24vh; mask-image: linear-gradient(to bottom, #000 72%, transparent 96%); }
+/* The flowing 3D hair: beside the form on wide screens, dark behind it on phones. */
+.auth-hair { position: fixed; z-index: -10; inset: 0 0 auto; height: 100lvh; overflow: hidden; pointer-events: none; }
+.auth-hair > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.auth-hair > canvas { opacity: 0; transition: opacity 0.9s ease-out; }
+.auth-hair[data-state="ready"] > canvas, .auth-hair > img { opacity: 0.3; }
+.auth-hair > img { object-fit: cover; }
+/* Darker behind the logo, so its name stays easy to read. */
+.auth-hair::after { content: ""; position: absolute; inset: 0; background: radial-gradient(300px 130px at 130px 50px, rgb(7 29 22 / 0.86) 40%, transparent); }
 @media (min-width: 1024px) {
-  .auth-hair {
-    position: fixed;
-    inset: 0 0 0 var(--form-end);
-    height: auto;
-    /* Soft light behind the model. */
-    background: radial-gradient(46% 46% at 52% 52%, rgb(93 242 163 / 0.16), transparent);
-  }
-  .auth-hair::after { content: none; }
-  .auth-picture { object-fit: cover; object-position: 50% 0; height: 100%; }
+  .auth-hair { inset: 0 var(--form-width) 0 0; height: auto; mask-image: linear-gradient(to right, #000 72%, transparent); }
+  .auth-hair[data-state="ready"] > canvas, .auth-hair > img { opacity: 1; }
 }
 @keyframes auth-fade { from { opacity: 0; } }
 @keyframes auth-in {
@@ -458,10 +447,23 @@ body:has([data-soft]) { --color-surface: #fff1d0; background: #fff1d0; }
 @media (prefers-reduced-motion: no-preference) { .head-area.head-on { animation: head-pulse 1.8s ease-in-out infinite; } }
 
 /* ── Letters on the public pages: home, sign-in and sign-up ──
-   Round, bold headings and a matching text letter. The name beside the logo
-   keeps its own letters. */
-:is(.landing, .auth) { font-family: "Red Hat Text Variable", var(--font-sans); font-feature-settings: normal; }
-:is(.landing, .auth) :is(h1, h2) { font-family: "Red Hat Display Variable", var(--font-sans); font-weight: 800; letter-spacing: -0.03em; }
+   Elegant headings with thick and thin strokes and a clear text letter. The name
+   beside the logo keeps its own letters. */
+:is(.landing, .auth) { font-family: "Figtree Variable", var(--font-sans); font-feature-settings: normal; letter-spacing: 0; }
+:is(.landing, .auth) :is(h1, h2, .stage) { font-family: "Bodoni Moda Variable", serif; font-weight: 500; letter-spacing: -0.025em; line-height: 1.02; }
+/* Its dark and green sections. */
+.tone {
+  color: #fff;
+  color-scheme: dark;
+  --color-accent: #5df2a3;
+  --color-ink: #fff;
+  --color-ink-2: rgb(255 255 255 / 0.85);
+  --color-surface: rgb(255 255 255 / 0.1);
+  --shadow-card: 0 40px 80px -30px rgb(0 0 0 / 0.6);
+  --shadow-raised-sm: inset 0 0 0 1px rgb(255 255 255 / 0.25);
+  --shadow-inset: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  --shadow-inset-sm: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
 :is(.landing, .auth) .brand-name { font-family: var(--font-sans); }
 
 /* Someone is waiting in a video call. */

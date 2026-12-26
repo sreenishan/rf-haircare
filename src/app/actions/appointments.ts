@@ -4,12 +4,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, db, nextId, tx } from "@/lib/store";
 import { authorize } from "@/lib/auth";
-import { CAN } from "@/lib/access";
 import { flash } from "@/lib/flash";
 import { bookStandardReviews, failPath } from "@/lib/writes";
 import { CANCELLED_BY_PATIENT, NOT_ACCEPTED, consentMissing } from "@/lib/first-visit";
-import { fmtDateTime, str } from "@/lib/utils";
+import { fmtDateTime, isoDay, str } from "@/lib/utils";
 import { DURATIONS } from "@/lib/slots";
+import { worksAt } from "@/lib/clinics";
+import { CHOOSE_CLINIC, clinicFrom } from "@/lib/clinic-pick";
+import { awayProblem } from "@/lib/leave";
 import type { Appointment, Store } from "@/lib/types";
 
 /**
@@ -38,12 +40,20 @@ function when(date: string, time: string): Date | null {
 function clash(s: Store, doctorId: number | undefined, start: Date, minutes: number, ignoreId?: number): Appointment | undefined {
   if (!doctorId) return undefined;
   const end = start.getTime() + minutes * 60_000;
-  return s.appointments.find((a) => {
+  // Their visits at another clinic count too.
+  return (s.all ?? s).appointments.find((a) => {
     if (a.id === ignoreId || a.doctorId !== doctorId || (a.status !== "requested" && a.status !== "booked" && a.status !== "arrived")) return false;
     const aStart = new Date(a.scheduledAt).getTime();
     return aStart < end && start.getTime() < aStart + a.durationMin * 60_000;
   });
 }
+
+/** Who has that time. Someone at a clinic this person can't see stays unnamed. */
+const nameOf = (s: Store, a: Appointment) => (s.appointments.includes(a) ? a.name : "someone at another clinic");
+const away = (s: Store, clinicId: number, doctorId: number | undefined, at: Date, minutes: number) =>
+  awayProblem(s, { clinicId, doctorId, date: isoDay(at), start: at.getHours() * 60 + at.getMinutes(), minutes });
+const doctorOk = (s: Store, doctorId: number | undefined, clinicId: number) => !doctorId || s.users.some((u) => u.id === doctorId && worksAt(u, clinicId));
+const NOT_HERE = "That doctor does not work at this clinic. Choose another doctor.";
 
 type Slot = { start: Date; minutes: number; doctorId?: number };
 
@@ -64,7 +74,7 @@ function readSlot(fd: FormData, s: Store): Slot | string {
 type Result = { error?: string; date?: string };
 
 export async function bookAppointment(_prev: Result, fd: FormData): Promise<Result> {
-  const user = await authorize(CAN.appointments);
+  const user = await authorize("appointments");
   const name = str(fd, "name");
   const phone = str(fd, "phone").replace(/\D/g, "").slice(-10);
   const ageRaw = str(fd, "age");
@@ -81,12 +91,18 @@ export async function bookAppointment(_prev: Result, fd: FormData): Promise<Resu
   const s0 = await db();
   const slot = readSlot(fd, s0);
   if (typeof slot === "string") return { error: slot };
+  const clinicId = clinicFrom(fd, s0);
+  if (!clinicId) return { error: CHOOSE_CLINIC };
+  if (!doctorOk(s0, slot.doctorId, clinicId)) return { error: NOT_HERE };
   const created = await tx((s) => {
+    const gone = away(s, clinicId, slot.doctorId, slot.start, slot.minutes);
+    if (gone) return { error: gone };
     const other = clash(s, slot.doctorId, slot.start, slot.minutes);
-    if (other) return { error: `The doctor already has a first visit with ${other.name} at ${fmtDateTime(other.scheduledAt)}. Choose another time.` };
+    if (other) return { error: `The doctor already has a first visit with ${nameOf(s, other)} at ${fmtDateTime(other.scheduledAt)}. Choose another time.` };
     const id = nextId(s, "appointments");
     s.appointments.push({
       id,
+      clinicId,
       name,
       phone,
       age,
@@ -113,7 +129,7 @@ export async function bookAppointment(_prev: Result, fd: FormData): Promise<Resu
 }
 
 export async function rescheduleAppointment(_prev: Result, fd: FormData): Promise<Result> {
-  const user = await authorize(CAN.appointments);
+  const user = await authorize("appointments");
   const id = Number(str(fd, "appointmentId"));
   const s0 = await db();
   const slot = readSlot(fd, s0);
@@ -121,8 +137,11 @@ export async function rescheduleAppointment(_prev: Result, fd: FormData): Promis
   const err = await tx((s) => {
     const a = s.appointments.find((x) => x.id === id);
     if (!a || a.status === "enrolled") return "That appointment can no longer be changed.";
+    if (!doctorOk(s, slot.doctorId, a.clinicId)) return NOT_HERE;
+    const gone = away(s, a.clinicId, slot.doctorId, slot.start, slot.minutes);
+    if (gone) return gone;
     const other = clash(s, slot.doctorId, slot.start, slot.minutes, id);
-    if (other) return `The doctor already has a first visit with ${other.name} at ${fmtDateTime(other.scheduledAt)}. Choose another time.`;
+    if (other) return `The doctor already has a first visit with ${nameOf(s, other)} at ${fmtDateTime(other.scheduledAt)}. Choose another time.`;
     const was = a.status;
     a.scheduledAt = slot.start.toISOString();
     a.durationMin = slot.minutes;
@@ -152,7 +171,7 @@ const SAID: Record<string, string> = { arrived: "checked in", cancelled: "visit 
 
 /** Check in, cancel, mark no-show, or undo the last of those. */
 export async function setAppointmentStatus(fd: FormData) {
-  const user = await authorize(CAN.appointments);
+  const user = await authorize("appointments");
   const back = backFor(fd);
   const id = Number(str(fd, "appointmentId"));
   const status = str(fd, "status") as Appointment["status"];
@@ -170,7 +189,7 @@ export async function setAppointmentStatus(fd: FormData) {
     const next = status === "booked" && a.closedNote?.startsWith(NOT_ACCEPTED) ? "requested" : status;
     if (status === "booked" && a.status !== "arrived") {
       const other = clash(s, a.doctorId, new Date(a.scheduledAt), a.durationMin, id);
-      if (other) return `That time now belongs to ${other.name}. Rebook ${a.name} for another time.`;
+      if (other) return `That time now belongs to ${nameOf(s, other)}. Rebook ${a.name} for another time.`;
     }
     who = a.name;
     if (next === "requested") said = "waiting for your answer again";
@@ -188,7 +207,7 @@ export async function setAppointmentStatus(fd: FormData) {
 
 /** The clinic's yes or no to a visit asked for in the patient app. */
 export async function answerRequest(fd: FormData) {
-  const user = await authorize(CAN.appointments);
+  const user = await authorize("appointments");
   const back = backFor(fd);
   const id = Number(str(fd, "appointmentId"));
   const accept = str(fd, "answer") === "accept";
@@ -199,8 +218,10 @@ export async function answerRequest(fd: FormData) {
     if (!a || a.status !== "requested") return "That request has already been answered. Refresh the page.";
     if (accept) {
       if (new Date(a.scheduledAt).getTime() <= Date.now()) return `The time ${a.name} asked for has passed. Choose another time for them.`;
+      const gone = away(s, a.clinicId, a.doctorId, new Date(a.scheduledAt), a.durationMin);
+      if (gone) return gone;
       const other = clash(s, a.doctorId, new Date(a.scheduledAt), a.durationMin, id);
-      if (other) return `The doctor already has a first visit with ${other.name} at ${fmtDateTime(other.scheduledAt)}. Choose another time for ${a.name}.`;
+      if (other) return `The doctor already has a first visit with ${nameOf(s, other)} at ${fmtDateTime(other.scheduledAt)}. Choose another time for ${a.name}.`;
     }
     who = a.name;
     a.status = accept ? "booked" : "cancelled";
@@ -218,7 +239,7 @@ export async function answerRequest(fd: FormData) {
 
 /** Clears the "patient cancelled" alert for the whole team. */
 export async function markCancelSeen(fd: FormData) {
-  await authorize(CAN.appointments);
+  await authorize("appointments");
   const id = Number(str(fd, "appointmentId"));
   await tx((s) => {
     const a = s.appointments.find((x) => x.id === id);
@@ -233,7 +254,7 @@ export async function markCancelSeen(fd: FormData) {
  * have a record, so this records the signed form and books the reviews on it.
  */
 export async function startCare(fd: FormData) {
-  const user = await authorize(CAN.enrol);
+  const user = await authorize("enrol");
   const back = backFor(fd);
   const id = Number(str(fd, "appointmentId"));
   const signed = fd.get("consentClinical") === "on";
@@ -267,7 +288,7 @@ export async function startCare(fd: FormData) {
 
 /** Ends a video call with someone who is already a patient. The doctor's note goes into the record. */
 export async function finishVideoCall(fd: FormData) {
-  const user = await authorize(CAN.clinicalWrite);
+  const user = await authorize("clinicalWrite");
   const id = Number(str(fd, "appointmentId"));
   const back = `/appointments/${id}/room`;
   const note = str(fd, "outcome").slice(0, 1000);
@@ -288,7 +309,7 @@ export async function finishVideoCall(fd: FormData) {
 
 /** Tells the front desk, while they type, that a mobile number is already on a patient record. */
 export async function whoHasNumber(phone: string): Promise<{ id: number; name: string } | null> {
-  await authorize(CAN.appointments);
+  await authorize("appointments");
   if (typeof phone !== "string" || !/^\d{10}$/.test(phone)) return null;
   const p = (await db()).patients.find((x) => x.phone === phone && x.status !== "erased");
   return p ? { id: p.id, name: p.name } : null;
