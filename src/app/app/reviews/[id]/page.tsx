@@ -1,10 +1,10 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/store";
 import { requirePatient } from "@/lib/auth";
-import { hmLabel } from "@/lib/slots";
-import { Card, CardTitle, Columns, ScreenTitle } from "@/components/app-ui";
-import { CallRoom } from "@/components/call/call-room";
-import { fmtDate, isoDay } from "@/lib/utils";
+import { Card, ScreenTitle } from "@/components/app-ui";
+import { VideoPreview } from "@/components/video-preview";
+import { fmtDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Online review" };
@@ -18,18 +18,19 @@ export default async function AppReviewRoom({ params }: { params: Promise<{ id: 
   const doctor = s.users.find((u) => u.id === p.doctorId);
   return (
     <>
-      <ScreenTitle back={{ href: "/app/reviews", label: "Reviews" }} title={r.label} subtitle={`${fmtDate(r.dueDate)}${r.slot ? `, ${hmLabel(r.slot)}` : ""}${doctor ? `, with ${doctor.name}` : ""}`} />
-      <Columns>
-      <CallRoom room={`r${r.id}`} side="patient" other={doctor?.name ?? "your doctor"} canJoin={r.status === "scheduled" && r.dueDate === isoDay()} closedText={r.status === "scheduled" ? `You can join on ${fmtDate(r.dueDate)}.` : "This review is finished."} />
+      <Link href="/app/reviews" className="mb-[8px] inline-block text-[13px] text-accent">← Reviews</Link>
+      <ScreenTitle title={r.label} subtitle={`${fmtDate(r.dueDate)}${r.slot ? `, ${r.slot}` : ""} with ${doctor?.name}`} />
       <Card>
-        <CardTitle>Before you join</CardTitle>
-        <ul className="list-disc space-y-[6px] pl-[18px] text-[15px] leading-[1.45] text-ink-2">
+        <VideoPreview label="You" otherParty={`Waiting for ${doctor?.name}`} />
+      </Card>
+      <Card className="mt-[12px]">
+        <p className="text-[14px] font-medium">Before you join</p>
+        <ul className="mt-[6px] list-disc space-y-[3px] pl-[18px] text-[13px] text-ink-2">
           <li>Sit in good light, with your hair dry and combed as usual.</li>
-          <li>Keep your patient number ready: {p.uhid}. The doctor asks for it first.</li>
-          <li>Send this month&rsquo;s photos first, if they are due.</li>
+          <li>Keep your clinic ID ({p.uhid}) handy: the doctor confirms who you are first.</li>
+          <li>Take this month&rsquo;s photos beforehand if they are due.</li>
         </ul>
       </Card>
-      </Columns>
     </>
   );
 }

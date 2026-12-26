@@ -28,7 +28,7 @@ export function CheckChips({ name, options, selected = [] }: { name: string; opt
     <div className="flex flex-wrap gap-[8px]">
       {options.map((o) => (
         <label key={o} className="inline-flex cursor-pointer items-center gap-[8px] rounded-[8px] border border-line-2 bg-white px-[10px] py-[7px] text-[13px] text-ink-2 has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent">
-          <input type="checkbox" name={name} value={o} defaultChecked={selected.includes(o)} className="h-[14px] w-[14px] accent-[#164734]" />
+          <input type="checkbox" name={name} value={o} defaultChecked={selected.includes(o)} className="h-[14px] w-[14px] accent-[#0f766e]" />
           {o}
         </label>
       ))}
@@ -42,7 +42,7 @@ export function RadioChips({ name, options, selected, required }: { name: string
     <div className="flex flex-wrap gap-[8px]">
       {options.map((o) => (
         <label key={o.value} className="inline-flex cursor-pointer items-center gap-[8px] rounded-[8px] border border-line-2 bg-white px-[10px] py-[7px] text-[13px] text-ink-2 has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent">
-          <input type="radio" name={name} value={o.value} defaultChecked={selected === o.value} required={required} className="h-[14px] w-[14px] accent-[#164734]" />
+          <input type="radio" name={name} value={o.value} defaultChecked={selected === o.value} required={required} className="h-[14px] w-[14px] accent-[#0f766e]" />
           {o.label}
         </label>
       ))}

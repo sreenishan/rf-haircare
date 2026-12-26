@@ -1,11 +1,7 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/store";
 import { completeErasure, rejectErasure, reportBreach, updateBreach } from "@/app/actions/privacy";
-import { KINDS } from "@/lib/activity";
-import { ActivityLog } from "@/components/compliance-log";
-import { Panel, EmptyState } from "@/components/ui/panel";
-import { SoftPage, SoftTabs } from "@/components/ui/soft";
+import { PageHeader, Panel, EmptyState } from "@/components/ui/panel";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGrid, Input, Textarea } from "@/components/ui/field";
@@ -31,10 +27,8 @@ const AI = [
   { name: "Grade suggestion", does: "Would propose a Norwood or Ludwig grade for the doctor to confirm", status: "Held", note: "Likely a medical device: needs a regulatory opinion first" },
 ];
 
-export default async function CompliancePage({ searchParams }: { searchParams: Promise<{ tab?: string; error?: string; kind?: string; who?: string; q?: string; from?: string; to?: string; page?: string }> }) {
-  await requireUser();
-  const sp = await searchParams;
-  const { tab = "overview", error } = sp;
+export default async function CompliancePage({ searchParams }: { searchParams: Promise<{ tab?: string; error?: string }> }) {
+  const { tab = "overview", error } = await searchParams;
   const s = await db();
   const pendingErasure = s.erasureRequests.filter((r) => r.status === "pending");
   const openBreaches = s.breachReports.filter((b) => b.status === "open");
@@ -43,9 +37,18 @@ export default async function CompliancePage({ searchParams }: { searchParams: P
   const now = Date.now();
 
   return (
-    <SoftPage title="Privacy and compliance" text="Consent, exports, erasure requests and data breaches (DPDP Act). This is not legal advice.">
+    <>
+      <PageHeader title="Privacy & compliance" subtitle="Built for the DPDP Act from day one: consent per purpose, logged exports, erasure and breach reporting. A product view, not legal advice." />
       <ErrorBanner message={error} />
-      <SoftTabs label="Privacy" current={tab} items={TABS.map(([key, label]) => ({ key, label, href: `/compliance?tab=${key}`, count: (key === "erasure" ? pendingErasure.length : key === "breach" ? openBreaches.length : 0) || undefined }))} />
+      <div className="mb-[16px] flex flex-wrap gap-[6px]">
+        {TABS.map(([k, l]) => (
+          <Link key={k} href={`/compliance?tab=${k}`} className={cn("rounded-[8px] border px-[12px] py-[7px] text-[13px]", tab === k ? "border-transparent bg-surface font-medium text-accent shadow-[var(--shadow-inset-sm)]" : "border-transparent bg-surface text-ink-2 shadow-[var(--shadow-raised-sm)] hover:text-ink")}>
+            {l}
+            {k === "erasure" && pendingErasure.length > 0 && <span className="ml-[6px] text-warn">{pendingErasure.length}</span>}
+            {k === "breach" && openBreaches.length > 0 && <span className="ml-[6px] text-critical">{openBreaches.length}</span>}
+          </Link>
+        ))}
+      </div>
 
       {tab === "overview" && (
         <div className="grid gap-[20px] xl:grid-cols-2">
@@ -111,8 +114,8 @@ export default async function CompliancePage({ searchParams }: { searchParams: P
                       <form action={completeErasure} className="space-y-[8px] rounded-[10px] border border-line p-[14px]">
                         <input type="hidden" name="requestId" value={r.id} />
                         <p className="text-[13px] font-medium">Erase</p>
-                        <label className="flex items-start gap-[8px] text-[13px]"><input type="radio" name="scope" value="app" defaultChecked className="mt-[3px] accent-[#164734]" /> App data and home photos only. The clinical record is kept under medical-record retention rules.</label>
-                        <label className="flex items-start gap-[8px] text-[13px]"><input type="radio" name="scope" value="full" className="mt-[3px] accent-[#164734]" /> Everything, including clinic photos and notes (only where no retention duty applies). Billing rows are kept, anonymised.</label>
+                        <label className="flex items-start gap-[8px] text-[13px]"><input type="radio" name="scope" value="app" defaultChecked className="mt-[3px] accent-[#0f766e]" /> App data and home photos only. The clinical record is kept under medical-record retention rules.</label>
+                        <label className="flex items-start gap-[8px] text-[13px]"><input type="radio" name="scope" value="full" className="mt-[3px] accent-[#0f766e]" /> Everything, including clinic photos and notes (only where no retention duty applies). Billing rows are kept, anonymised.</label>
                         <Input name="note" placeholder="Note to the record (optional)" aria-label="Note" />
                         <label className="flex items-center gap-[8px] text-[12.5px] text-critical"><input type="checkbox" name="confirm" required className="accent-[#b42323]" /> This cannot be undone</label>
                         <Button type="submit" variant="danger" size="sm">Complete erasure</Button>
@@ -148,7 +151,7 @@ export default async function CompliancePage({ searchParams }: { searchParams: P
                         <span className="text-[14px] font-semibold">{b.title}</span>
                         <StatusBadge status={b.status} />
                         {b.status === "open" && !b.certInReportedAt && (
-                          <Badge tone={left > 0 ? "warn" : "critical"}>{left > 0 ? `CERT-In due in ${Math.floor(left)} h ${Math.floor((left % 1) * 60)} m` : "CERT-In window passed"}</Badge>
+                          <Badge tone={left > 0 ? "warn" : "critical"}>{left > 0 ? `CERT-In due in ${Math.floor(left)} h ${Math.round((left % 1) * 60)} m` : "CERT-In window passed"}</Badge>
                         )}
                       </div>
                       <p className="mt-[4px] text-[12.5px] text-ink-3">Detected {fmtDateTime(b.detectedAt)} · {b.affectedPatients} patients affected · logged by {b.reportedBy}</p>
@@ -211,16 +214,25 @@ export default async function CompliancePage({ searchParams }: { searchParams: P
       )}
 
       {tab === "audit" && (
-        <ActivityLog
-          filter={{
-            kind: KINDS.some(([k]) => k === sp.kind) ? sp.kind! : "all",
-            who: (sp.who ?? "").slice(0, 100),
-            q: (sp.q ?? "").trim().slice(0, 80),
-            from: sp.from ?? "",
-            to: sp.to ?? "",
-            page: Math.min(10_000, Math.max(1, Math.floor(Number(sp.page)) || 1)),
-          }}
-        />
+        <Panel bodyClassName="p-0">
+          <Table density="compact">
+            <THead><tr><TH>When</TH><TH>Who</TH><TH>Action</TH><TH>Patient</TH><TH>Detail</TH></tr></THead>
+            <TBody>
+              {s.audit.slice(0, 200).map((a) => {
+                const p = a.patientId ? s.patients.find((x) => x.id === a.patientId) : undefined;
+                return (
+                  <TR key={a.id}>
+                    <TD className="whitespace-nowrap">{fmtDateTime(a.at)}</TD>
+                    <TD>{a.by}</TD>
+                    <TD>{a.action}</TD>
+                    <TD>{p ? p.name : "–"}</TD>
+                    <TD className="max-w-[360px] whitespace-normal text-ink-2">{a.detail}</TD>
+                  </TR>
+                );
+              })}
+            </TBody>
+          </Table>
+        </Panel>
       )}
 
       {tab === "overview" && (pendingErasure.length > 0 || openBreaches.length > 0) && (
@@ -229,6 +241,6 @@ export default async function CompliancePage({ searchParams }: { searchParams: P
           {openBreaches.length > 0 && <>{openBreaches.length} open incident(s).</>}
         </Notice>
       )}
-    </SoftPage>
+    </>
   );
 }

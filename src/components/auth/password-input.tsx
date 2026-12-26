@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Lock } from "lucide-react";
 import { authControl } from "./styles";
 
-/** Password field with a show/hide button. */
+/** Password field with a lock icon and a show/hide button. */
 export function PasswordInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
-      <input {...props} type={show ? "text" : "password"} className={`${authControl} pl-[15px] pr-[48px]`} />
+      <Lock aria-hidden className="pointer-events-none absolute left-[16px] top-1/2 size-[17px] -translate-y-1/2 text-ink-3" />
+      <input {...props} type={show ? "text" : "password"} className={`${authControl} pl-[46px] pr-[48px]`} />
       <button
         type="button"
         onClick={() => setShow((v) => !v)}

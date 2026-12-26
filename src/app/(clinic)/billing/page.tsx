@@ -1,161 +1,135 @@
 import Link from "next/link";
-import { Check } from "lucide-react";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/access";
-import { moneyByMonth } from "@/lib/day";
+import { CAN } from "@/lib/access";
 import { dashboardMetrics, packagePaid, packageSessionsDone, patientById } from "@/lib/hair";
-import { updateOrder } from "@/app/actions/billing";
-import { CollectOrder, TakePayment } from "@/components/billing/pay-panel";
-import { SendForm, SidePanel } from "@/components/ui/side-panel";
-import { Card, CardHead, Initials, SoftEmpty, SoftPage } from "@/components/ui/soft";
+import { recordPayment, updateOrder } from "@/app/actions/billing";
+import { PageHeader, Panel, EmptyState } from "@/components/ui/panel";
 import { StatusBadge } from "@/components/ui/badge";
-import { cn, fmtDate, fmtDateTime, inr, isoDay, pct } from "@/lib/utils";
-import type { ProductOrder } from "@/lib/types";
+import { Input, Select } from "@/components/ui/field";
+import { Table, TBody, TD, TDCode, TH, THead, TR } from "@/components/ui/table";
+import { ErrorBanner } from "@/components/form-bits";
+import { cn, fmtDate, fmtDateTime, inr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Packages & billing" };
 
-const row = "flex flex-wrap items-center gap-x-[15px] gap-y-[12px] border-t border-[#eddfbc] px-[15px] py-[15px] sm:px-[20px]";
-const totalOf = (o: ProductOrder) => o.items.reduce((a, i) => a + i.qty * i.price, 0);
-const itemsOf = (o: ProductOrder) => o.items.map((i) => `${i.qty} × ${i.name}`).join(", ");
-
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ tab?: string; error?: string }> }) {
   const user = await requireUser();
-  const all = (await searchParams).show === "all";
+  const { tab = "packages", error } = await searchParams;
   const s = await db();
-  const money = dashboardMetrics(s).revenue;
-  const month = moneyByMonth(s).at(-1)!;
-  const today = isoDay();
-  const paidToday = s.packages.flatMap((k) => k.payments).filter((p) => isoDay(new Date(p.paidAt)) === today).reduce((a, p) => a + p.amount, 0);
-  const canPay = can(user, "billing");
-
-  const packages = s.packages
-    .filter((k) => k.status !== "cancelled" && patientById(s, k.patientId)?.status !== "erased")
-    .map((k) => ({ k, p: patientById(s, k.patientId)!, paid: packagePaid(k), due: k.price - packagePaid(k) }))
-    .sort((a, b) => b.due - a.due || b.k.createdAt.localeCompare(a.k.createdAt));
-  const unpaid = packages.filter((x) => x.due > 0);
-  const shown = all ? packages : unpaid;
-  const owing = new Set(unpaid.map((x) => x.p.id)).size;
-
-  const orders = s.orders.filter((o) => patientById(s, o.patientId)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const open = orders.filter((o) => o.status === "placed" || o.status === "ready");
-  const finished = orders.filter((o) => o.status === "collected" || o.status === "cancelled").reverse();
+  const m = dashboardMetrics(s);
+  const canPay = CAN.billing.includes(user.role);
+  const pkgs = s.packages.filter((k) => k.status !== "cancelled" && patientById(s, k.patientId)?.status !== "erased").sort((a, b) => (b.price - packagePaid(b)) - (a.price - packagePaid(a)) || b.createdAt.localeCompare(a.createdAt));
+  const orders = s.orders.filter((o) => patientById(s, o.patientId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const openOrders = orders.filter((o) => o.status === "placed" || o.status === "ready").length;
 
   return (
-    <SoftPage title="Packages and billing" text="Take payments and hand over product orders.">
-      <section className="card-in grid gap-[22px] rounded-[20px] bg-[linear-gradient(165deg,#164734,#103829)] p-[20px] text-white sm:px-[28px] sm:py-[24px] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] xl:items-center xl:gap-[34px]">
-        <div>
-          <h2 className="text-[15px] text-[#dfd6b9]">Money to collect</h2>
-          <p className="mb-[16px] mt-[3px] text-[38px] font-bold leading-[1.05] tracking-[-0.05em] tnum sm:text-[46px]">{inr(money.outstanding)}</p>
-          <Bar paid={money.packages} of={money.packages + money.outstanding} dark />
-          <p className="mt-[9px] flex flex-wrap justify-between gap-x-[16px] text-[14.5px] text-[#f8ebcb]">
-            <span>{inr(money.packages)} received for packages</span>
-            <span>{owing === 0 ? "Everyone has paid" : `${owing} ${owing === 1 ? "patient" : "patients"} still to pay`}</span>
-          </p>
-        </div>
-        <dl className="grid grid-cols-2 gap-x-[20px] gap-y-[16px] xl:border-l xl:border-white/15 xl:pl-[30px]">
-          {[["Package payments today", paidToday], [`Received in ${month.long}`, month.total], ["Products, all time", money.products], ["For each patient", money.perPatient]].map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-[14px] text-[#dfd6b9]">{label}</dt>
-              <dd className="mt-[2px] text-[22px] font-bold tracking-[-0.03em] tnum">{inr(Number(value))}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <div className="grid items-start gap-[18px] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Card delay={60}>
-          <div className="flex items-center justify-between gap-[12px] px-[20px] pb-[12px] pt-[18px]">
-            <h2 className="text-[18px] font-bold leading-[1.25] tracking-[-0.02em]">{all ? "All packages" : "Still have to pay"}</h2>
-            {packages.length > 0 && <Link href={all ? "/billing" : "/billing?show=all"} scroll={false} className="shrink-0 text-[14.5px] font-semibold text-accent hover:underline">{all ? "Only unpaid" : "Show all"}</Link>}
+    <>
+      <PageHeader title="Packages & billing" subtitle="Session packages with part payments, and product orders placed from the patient app." />
+      <ErrorBanner message={error} />
+      <section className="mb-[20px] grid gap-[12px] sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          ["Package payments received", inr(m.revenue.packages)],
+          ["Outstanding on packages", inr(m.revenue.outstanding)],
+          ["Product sales collected", inr(m.revenue.products)],
+          ["Revenue per hair patient", inr(m.revenue.perPatient)],
+        ].map(([l, v]) => (
+          <div key={l} className="rounded-[12px] border border-line bg-white px-[18px] py-[14px] shadow-[var(--shadow-card)]">
+            <p className="text-[12.5px] text-ink-2">{l}</p>
+            <p className="mt-[6px] text-[22px] font-semibold tnum">{v}</p>
           </div>
-          {packages.length === 0 ? (
-            <SoftEmpty title="No packages sold yet">Sell one from a patient&rsquo;s Sessions tab. It shows here until it is paid.</SoftEmpty>
-          ) : shown.length === 0 ? (
-            <SoftEmpty title="Everyone has paid">New packages show here until they are paid in full.</SoftEmpty>
-          ) : (
-            <ul>
-              {shown.map(({ k, p, paid, due }) => (
-                <li key={k.id} className={row}>
-                  <Initials name={p.name} />
-                  <div className="min-w-0 flex-1 basis-[50%] sm:basis-0">
-                    <Link href={`/patients/${p.id}/sessions`} className="text-[15.5px] font-semibold hover:text-accent">{p.name}</Link>
-                    <p className="text-[14px] text-[#2f5242]">{k.name}, {packageSessionsDone(s, k.id)} of {k.totalSessions} done</p>
-                    <div className="mt-[8px] max-w-[280px]"><Bar paid={paid} of={k.price} /></div>
-                    <p className="mt-[6px] text-[14px] text-[#2f5242]">Sold {fmtDate(k.createdAt)}, <Link href={`/print/invoice/${k.id}`} className="font-semibold text-accent hover:underline">invoice {k.invoiceNo}</Link></p>
-                  </div>
-                  {due > 0 ? (
-                    <>
-                      <p className="self-start text-right sm:self-auto"><b className="text-[18px] tracking-[-0.02em] tnum">{inr(due)}</b><span className="block text-[14px] text-[#2f5242]">of {inr(k.price)}</span></p>
-                      {canPay && <TakePayment packageId={k.id} patient={p.name} name={k.name} due={due} payments={k.payments.map((x) => ({ id: x.id, text: `${fmtDate(x.paidAt)}, ${x.mode}`, amount: x.amount }))} className="max-sm:w-full" />}
-                    </>
-                  ) : (
-                    <p className="inline-flex items-center gap-[6px] rounded-full bg-[#f9ebca] px-[11px] py-[4px] text-[13px] font-semibold text-[#123b2b]"><Check className="size-[15px]" aria-hidden />{inr(k.price)} paid</p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card delay={120}>
-          <CardHead title="Product orders" tag={open.length ? `${open.length} open` : undefined} />
-          {open.length === 0 ? (
-            <SoftEmpty title="No open orders">Patients order products in the app. New orders show here.</SoftEmpty>
-          ) : (
-            <ul>
-              {open.map((o) => {
-                const p = patientById(s, o.patientId)!;
-                return (
-                  <li key={o.id} className={row}>
-                    <div className="min-w-0 flex-1 basis-[60%] sm:basis-0">
-                      <Link href={`/patients/${p.id}`} className="text-[15.5px] font-semibold hover:text-accent">{p.name}</Link>
-                      <p className="text-[14px] text-[#2f5242]">{itemsOf(o)}</p>
-                      <p className="text-[14px] text-[#2f5242]"><b className="text-[#0c291d] tnum">{inr(totalOf(o))}</b>, ordered {fmtDateTime(o.createdAt)}</p>
-                    </div>
-                    {canPay && (o.status === "placed" ? (
-                      <div className="flex gap-[8px] max-sm:w-full max-sm:[&>form]:flex-1">
-                        <SendForm action={updateOrder} hidden={{ orderId: o.id, status: "ready" }} submit="Mark ready" tone="quiet" buttonClass="h-[42px] w-full text-[14.5px]" />
-                        <SidePanel title={`Cancel the order for ${p.name}?`} note={`${itemsOf(o)}, ${inr(totalOf(o))}`} button="Cancel" label={`Cancel the order for ${p.name}`} className="h-[42px] rounded-[11px] px-[10px] text-[14.5px] font-semibold text-[#2f5242] hover:bg-[#faeccb]">
-                          <p className="mb-[16px]">The patient sees in the app that it was cancelled. You can&rsquo;t open it again, but they can order again.</p>
-                          <SendForm action={updateOrder} hidden={{ orderId: o.id, status: "cancelled" }} submit="Cancel the order" tone="danger" />
-                        </SidePanel>
-                      </div>
-                    ) : (
-                      <CollectOrder orderId={o.id} patient={p.name} items={itemsOf(o)} total={totalOf(o)} className="max-sm:w-full" />
-                    ))}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {finished.length > 0 && (
-            <details className="border-t border-[#eddfbc]">
-              <summary className="cursor-pointer px-[20px] py-[14px] text-[14.5px] font-semibold text-accent hover:underline">Finished orders ({finished.length})</summary>
-              <ul>
-                {finished.map((o) => (
-                  <li key={o.id} className={cn(row, "py-[12px]")}>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[15px] font-semibold">{patientById(s, o.patientId)!.name}</p>
-                      <p className="text-[14px] text-[#2f5242]">{itemsOf(o)}, {fmtDate(o.createdAt)}</p>
-                    </div>
-                    <p className="text-right"><b className="tnum">{inr(totalOf(o))}</b><span className="mt-[3px] block"><StatusBadge status={o.status} label={o.paidMode ? `Paid by ${o.paidMode}` : undefined} /></span></p>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </Card>
+        ))}
+      </section>
+      <div className="mb-[16px] flex gap-[6px]">
+        {[["packages", "Packages"], ["orders", `Product orders (${openOrders} open)`]].map(([k, l]) => (
+          <Link key={k} href={`/billing?tab=${k}`} className={cn("rounded-[8px] border px-[12px] py-[7px] text-[13px]", tab === k ? "border-transparent bg-surface font-medium text-accent shadow-[var(--shadow-inset-sm)]" : "border-transparent bg-surface text-ink-2 shadow-[var(--shadow-raised-sm)] hover:text-ink")}>{l}</Link>
+        ))}
       </div>
-    </SoftPage>
-  );
-}
 
-function Bar({ paid, of, dark }: { paid: number; of: number; dark?: boolean }) {
-  return (
-    <span role="img" aria-label={`${pct(paid, of)}% paid`} className={cn("block overflow-hidden rounded-full", dark ? "h-[16px] bg-white/15" : "h-[10px] bg-[#f0e3c0]")}>
-      <span className={cn("pay-bar block h-full rounded-full", dark ? "bg-[#5df2a3]" : "bg-accent")} style={{ width: `${pct(paid, of)}%` }} />
-    </span>
+      {tab === "orders" ? (
+        <Panel bodyClassName="p-0">
+          {orders.length === 0 ? (
+            <EmptyState title="No orders" message="Patients reorder products the clinic sells from the app." />
+          ) : (
+            <Table>
+              <THead><tr><TH>Placed</TH><TH>Patient</TH><TH>Items</TH><TH numeric>Total</TH><TH>Status</TH><TH className="text-right">Action</TH></tr></THead>
+              <TBody>
+                {orders.map((o) => {
+                  const p = patientById(s, o.patientId)!;
+                  const total = o.items.reduce((a, i) => a + i.qty * i.price, 0);
+                  return (
+                    <TR key={o.id}>
+                      <TD className="whitespace-nowrap">{fmtDateTime(o.createdAt)}</TD>
+                      <TD><Link href={`/patients/${p.id}`} className="font-medium hover:text-accent">{p.name}</Link></TD>
+                      <TD className="min-w-[220px] whitespace-normal text-ink-2">{o.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}</TD>
+                      <TD numeric>{inr(total)}</TD>
+                      <TD><StatusBadge status={o.status} />{o.paidMode && <div className="text-[11.5px] text-ink-3">Paid by {o.paidMode}</div>}</TD>
+                      <TD className="text-right">
+                        {canPay && o.status === "placed" && (
+                          <div className="flex justify-end gap-[6px]">
+                            <form action={updateOrder}><input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="status" value="cancelled" /><button className="h-[30px] rounded-[8px] px-[10px] text-[12.5px] text-ink-3 hover:bg-surface-2">Cancel</button></form>
+                            <form action={updateOrder}><input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="status" value="ready" /><button className="h-[30px] rounded-[8px] bg-accent px-[12px] text-[12.5px] font-medium text-white hover:bg-accent-hover">Mark ready</button></form>
+                          </div>
+                        )}
+                        {canPay && o.status === "ready" && (
+                          <form action={updateOrder} className="flex justify-end gap-[6px]">
+                            <input type="hidden" name="orderId" value={o.id} />
+                            <input type="hidden" name="status" value="collected" />
+                            <Select name="mode" defaultValue="UPI" aria-label="Paid by" className="h-[30px] w-[90px] text-[12.5px]"><option>UPI</option><option>Cash</option><option>Card</option></Select>
+                            <button className="h-[30px] rounded-[8px] bg-accent px-[12px] text-[12.5px] font-medium text-white hover:bg-accent-hover">Collected</button>
+                          </form>
+                        )}
+                      </TD>
+                    </TR>
+                  );
+                })}
+              </TBody>
+            </Table>
+          )}
+        </Panel>
+      ) : (
+        <Panel bodyClassName="p-0">
+          {pkgs.length === 0 ? (
+            <EmptyState title="No packages sold" message="Sell a package from a patient's Sessions & packages tab." />
+          ) : (
+            <Table>
+              <THead><tr><TH>Invoice</TH><TH>Patient</TH><TH>Package</TH><TH>Sessions</TH><TH numeric>Price</TH><TH numeric>Paid</TH><TH numeric>Balance</TH><TH className="text-right">Part payment</TH></tr></THead>
+              <TBody>
+                {pkgs.map((k) => {
+                  const p = patientById(s, k.patientId)!;
+                  const paid = packagePaid(k);
+                  const due = k.price - paid;
+                  return (
+                    <TR key={k.id}>
+                      <TDCode><Link href={`/print/invoice/${k.id}`} className="hover:text-accent">{k.invoiceNo}</Link></TDCode>
+                      <TD><Link href={`/patients/${p.id}/sessions`} className="font-medium hover:text-accent">{p.name}</Link><div className="text-[12px] text-ink-3">Sold {fmtDate(k.createdAt)}</div></TD>
+                      <TD>{k.name}</TD>
+                      <TD className="tnum">{packageSessionsDone(s, k.id)} / {k.totalSessions}</TD>
+                      <TD numeric>{inr(k.price)}</TD>
+                      <TD numeric>{inr(paid)}</TD>
+                      <TD numeric className={due > 0 ? "font-medium text-warn" : "text-ok"}>{inr(due)}</TD>
+                      <TD className="text-right">
+                        {canPay && due > 0 ? (
+                          <form action={recordPayment} className="flex flex-wrap justify-end gap-[6px]">
+                            <input type="hidden" name="packageId" value={k.id} />
+                            <input type="hidden" name="back" value="/billing" />
+                            <Input name="amount" type="number" min={1} max={due} defaultValue={due} required aria-label="Amount" className="h-[30px] w-[100px] text-[12.5px]" />
+                            <Select name="mode" defaultValue="UPI" aria-label="Mode" className="h-[30px] w-[86px] text-[12.5px]"><option>UPI</option><option>Cash</option><option>Card</option></Select>
+                            <button className="h-[30px] shrink-0 whitespace-nowrap rounded-[10px] px-[12px] text-[12.5px] font-medium bg-surface text-accent shadow-[var(--shadow-raised-sm)] hover:text-accent-hover active:shadow-[var(--shadow-inset-sm)]">Record</button>
+                          </form>
+                        ) : (
+                          <StatusBadge status={due > 0 ? "pending" : "completed"} label={due > 0 ? "Due" : "Paid in full"} />
+                        )}
+                      </TD>
+                    </TR>
+                  );
+                })}
+              </TBody>
+            </Table>
+          )}
+        </Panel>
+      )}
+    </>
   );
 }

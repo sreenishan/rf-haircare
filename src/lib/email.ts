@@ -24,10 +24,6 @@ export function emailProvider(): EmailProvider {
   return null;
 }
 
-// In console mode, the last code sent is stored here so the UI can display it.
-let _lastDevCode: string | null = null;
-export function getLastDevEmailCode(): string | null { return _lastDevCode; }
-
 let transport: Transporter | null = null;
 
 function smtp(): Transporter {
@@ -39,9 +35,9 @@ function smtp(): Transporter {
       secure: process.env.SMTP_SECURE === "1" || port === 465,
       requireTLS: port !== 465 && process.env.SMTP_SECURE !== "0",
       auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS ?? "" } : undefined,
-      connectionTimeout: 20_000,
-      greetingTimeout: 20_000,
-      socketTimeout: 30_000,
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
     });
   }
   return transport;
@@ -56,7 +52,7 @@ export async function sendEmail(to: string, subject: string, text: string): Prom
   const provider = emailProvider();
   if (provider === "console") {
     console.warn(`[email:console] to ${mask(to)} · ${subject}\n${text}`);
-    return Promise.resolve(true);
+    return true;
   }
   if (provider === "smtp") {
     try {
@@ -73,11 +69,10 @@ export async function sendEmail(to: string, subject: string, text: string): Prom
 const PURPOSE_TEXT = {
   signin: { subject: "Your Hair & Scalp sign-in code", line: "Use this code to sign in to RF Health Hair & Scalp" },
   reset: { subject: "Reset your Hair & Scalp password", line: "Use this code to set a new password for RF Health Hair & Scalp" },
-  register: { subject: "Confirm your email for Hair & Scalp", line: "Use this code to confirm your email and create your account" },
+  register: { subject: "Confirm your email for Hair & Scalp", line: "Use this code to confirm your email and send your access request" },
 } as const;
 
 export function sendCode(to: string, purpose: keyof typeof PURPOSE_TEXT, code: string, minutes: number) {
-  if (emailProvider() === "console") _lastDevCode = code;
   const t = PURPOSE_TEXT[purpose];
   return sendEmail(
     to,

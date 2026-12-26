@@ -1,20 +1,19 @@
 import "server-only";
 import { nextId } from "./store";
-import { nextDayIn } from "./leave";
-import { INTAKE_OPTIONS, isNone } from "./constants";
+import { INTAKE_OPTIONS } from "./constants";
 import { addDays, isoDay, str } from "./utils";
 import type { IntakeAnswers, Store } from "./types";
 
 /** Write helpers shared by server actions. Not server actions themselves. */
 
-/** Books every review at the doctor's set points from the enrolment date, or the next day the doctor is in. */
+/** Books every review at the doctor's set points from the enrolment date. */
 export function bookStandardReviews(s: Store, patientId: number, from: Date) {
   for (const w of s.templates.reviewWeeks) {
     s.reviews.push({
       id: nextId(s, "reviews"),
       patientId,
       label: `${w}-week review`,
-      dueDate: nextDayIn(s, patientId, isoDay(addDays(from, w * 7)), "11:00"),
+      dueDate: isoDay(addDays(from, w * 7)),
       mode: "in_clinic",
       status: "scheduled",
       slot: "11:00",
@@ -24,8 +23,7 @@ export function bookStandardReviews(s: Store, patientId: number, from: Date) {
 }
 
 function list(fd: FormData, key: string, allowed: string[]) {
-  const picked = fd.getAll(key).map(String).filter((v) => allowed.includes(v));
-  return picked.some((v) => !isNone(v)) ? picked.filter((v) => !isNone(v)) : picked;
+  return fd.getAll(key).map(String).filter((v) => allowed.includes(v));
 }
 
 /** Shared by the clinic intake form and the patient app questionnaire. */
@@ -39,7 +37,7 @@ export function readIntake(fd: FormData): IntakeAnswers {
     familyHistory: list(fd, "familyHistory", o.familyHistory),
     recentIllness: list(fd, "recentIllness", o.recentIllness),
     childbirthLast12m: (["yes", "no", "na"].includes(str(fd, "childbirth")) ? str(fd, "childbirth") : "na") as IntakeAnswers["childbirthLast12m"],
-    crashDiet: (["yes", "no"].includes(str(fd, "crashDiet")) ? str(fd, "crashDiet") : "") as IntakeAnswers["crashDiet"],
+    crashDiet: str(fd, "crashDiet") === "yes" ? "yes" : "no",
     thyroidPcos: list(fd, "thyroidPcos", o.thyroidPcos),
     medicines: str(fd, "medicines").slice(0, 500),
     scalpSymptoms: list(fd, "scalpSymptoms", o.scalpSymptoms),

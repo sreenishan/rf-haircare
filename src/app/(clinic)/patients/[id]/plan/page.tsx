@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/access";
+import { CAN } from "@/lib/access";
 import { activePlan, adherence } from "@/lib/hair";
 import { savePlan } from "@/app/actions/clinical";
 import { saveRegimenTemplate } from "@/app/actions/templates";
@@ -26,14 +26,14 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const p = s.patients.find((x) => x.id === id)!;
   const plan = activePlan(s, id);
   const history = s.plans.filter((x) => x.patientId === id && x.id !== plan?.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const canWrite = can(user, "clinicalWrite");
+  const canWrite = CAN.clinicalWrite.includes(user.role);
   const adh = adherence(s, id, 28);
 
   if (edit && canWrite) {
     return (
-      <Panel title={plan ? "Change the treatment" : "Write the treatment"} className="max-w-[1080px]">
+      <Panel title={plan ? "Change the plan" : "Write the plan"} className="max-w-[1080px]">
         <ErrorBanner message={error} />
-        <Notice tone="accent" className="mb-[18px]">Saving replaces the current treatment. App reminders and dose logging follow the new one from today.</Notice>
+        <Notice tone="accent" className="mb-[18px]">Saving replaces the active plan. App reminders and dose logging follow the new plan from today.</Notice>
         <form action={savePlan}>
           <input type="hidden" name="patientId" value={id} />
           <RegimenBuilder
@@ -45,7 +45,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           />
           <div className="mt-[24px] flex justify-end gap-[8px] border-t border-line pt-[20px]">
             <Link href={`/patients/${id}/plan`} className={buttonVariants({ variant: "ghost" })}>Cancel</Link>
-            <Button type="submit">Save treatment</Button>
+            <Button type="submit">Save plan</Button>
           </div>
         </form>
       </Panel>
@@ -56,17 +56,17 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
     <div className="grid grid-cols-12 gap-[20px]">
       <div className="col-span-12 space-y-[20px] xl:col-span-8">
         <Panel
-          title={plan ? plan.regimenName : "Treatment"}
+          title={plan ? plan.regimenName : "Treatment plan"}
           actions={
             <>
               {plan && <Link href={`/print/prescription/${plan.id}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>Print prescription</Link>}
-              {canWrite && <Link href={`/patients/${id}/plan?edit=1`} className={buttonVariants({ size: "sm" })}>{plan ? "Change treatment" : "Write treatment"}</Link>}
+              {canWrite && <Link href={`/patients/${id}/plan?edit=1`} className={buttonVariants({ size: "sm" })}>{plan ? "Change plan" : "Write plan"}</Link>}
             </>
           }
           bodyClassName="p-0"
         >
           {!plan ? (
-            <EmptyState title="No treatment yet" message={p.status === "active" ? "The doctor writes the regimen here; the app turns it into daily reminders." : "This patient's care is not active."} />
+            <EmptyState title="No active plan" message={p.status === "active" ? "The doctor writes the regimen here; the app turns it into daily reminders." : "This patient's care is not active."} />
           ) : (
             <>
               <Table>
@@ -107,7 +107,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         </Panel>
 
         {history.length > 0 && (
-          <Panel title="Earlier treatments" bodyClassName="p-0">
+          <Panel title="Earlier plans" bodyClassName="p-0">
             <Table density="compact">
               <THead><tr><TH>Date</TH><TH>Regimen</TH><TH>Items</TH></tr></THead>
               <TBody>
@@ -124,7 +124,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         )}
       </div>
       <div className="col-span-12 space-y-[20px] xl:col-span-4">
-        <Panel title="Doses taken, last 28 days">
+        <Panel title="Adherence, last 28 days">
           {p.appActivatedAt && plan ? (
             <>
               <p className="text-[28px] font-semibold leading-none tnum">{adh.pct}%</p>

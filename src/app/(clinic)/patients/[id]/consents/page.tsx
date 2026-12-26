@@ -1,6 +1,6 @@
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/access";
+import { CAN } from "@/lib/access";
 import { CONSENT_HELP, CONSENT_LABEL } from "@/lib/constants";
 import { grantConsent, revokeConsent } from "@/app/actions/privacy";
 import { Panel, EmptyState } from "@/components/ui/panel";
@@ -23,13 +23,13 @@ export default async function ConsentsPage({ params, searchParams }: { params: P
   const consents = s.consents.filter((c) => c.patientId === id).sort((a, b) => b.grantedAt.localeCompare(a.grantedAt));
   const exports = s.exportLog.filter((e) => e.patientId === id);
   const erasure = s.erasureRequests.filter((e) => e.patientId === id);
-  const canEdit = can(user, "consents");
+  const canEdit = CAN.consents.includes(user.role);
 
   return (
     <div className="grid grid-cols-12 gap-[20px]">
       <div className="col-span-12 space-y-[20px] xl:col-span-8">
         <ErrorBanner message={error} />
-        <Panel title="Consent" bodyClassName="p-0">
+        <Panel title="Consent per purpose" bodyClassName="p-0">
           <ul className="divide-y divide-line">
             {PURPOSES.map((purpose) => {
               const active = consents.find((c) => c.purpose === purpose && !c.revokedAt);
@@ -59,7 +59,7 @@ export default async function ConsentsPage({ params, searchParams }: { params: P
                         <input type="hidden" name="patientId" value={id} />
                         <input type="hidden" name="purpose" value={purpose} />
                         <label className="flex items-center gap-[6px] text-[12.5px] text-ink-2">
-                          <input type="checkbox" name="signed" required className="accent-[#164734]" /> Signed form on file
+                          <input type="checkbox" name="signed" required className="accent-[#0f766e]" /> Signed form on file
                         </label>
                         <Button type="submit" size="sm">Record</Button>
                       </form>

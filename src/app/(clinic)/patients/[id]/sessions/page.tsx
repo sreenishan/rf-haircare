@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/access";
+import { CAN } from "@/lib/access";
 import { packagePaid, packageSessionsDone } from "@/lib/hair";
-import { createPackage } from "@/app/actions/billing";
-import { TakePayment } from "@/components/billing/pay-panel";
+import { createPackage, recordPayment } from "@/app/actions/billing";
 import { Panel, EmptyState } from "@/components/ui/panel";
 import { Meter, StatusBadge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -23,9 +22,9 @@ export default async function PatientSessionsPage({ params, searchParams }: { pa
   const s = await db();
   const p = s.patients.find((x) => x.id === id)!;
   const pkgs = s.packages.filter((k) => k.patientId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const canSell = can(user, "packages");
-  const canPay = can(user, "billing");
-  const canSession = can(user, "sessions");
+  const canSell = [...CAN.billing, "doctor"].includes(user.role);
+  const canPay = CAN.billing.includes(user.role);
+  const canSession = CAN.sessions.includes(user.role);
   const back = `/patients/${id}/sessions`;
 
   return (
@@ -97,10 +96,18 @@ export default async function PatientSessionsPage({ params, searchParams }: { pa
                 </div>
               )}
               {canPay && k.price - paid > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-[10px] border-t border-line px-[20px] py-[14px]">
-                  <p className="text-[15px]"><b className="tnum">{inr(k.price - paid)}</b> left to pay</p>
-                  <TakePayment packageId={k.id} patient={p.name} name={k.name} due={k.price - paid} payments={k.payments.map((x) => ({ id: x.id, text: `${fmtDate(x.paidAt)}, ${x.mode}`, amount: x.amount }))} />
-                </div>
+                <form action={recordPayment} className="flex flex-wrap items-end gap-[10px] border-t border-line px-[20px] py-[14px]">
+                  <input type="hidden" name="packageId" value={k.id} />
+                  <input type="hidden" name="back" value={back} />
+                  <div>
+                    <label htmlFor={`amt${k.id}`} className="mb-[6px] block text-[12.5px] font-medium text-ink-2">Part payment (₹)</label>
+                    <Input id={`amt${k.id}`} name="amount" type="number" min={1} max={k.price - paid} required className="w-[140px]" defaultValue={k.price - paid} />
+                  </div>
+                  <Select name="mode" aria-label="Payment mode" defaultValue="UPI" className="w-[110px]">
+                    <option>UPI</option><option>Cash</option><option>Card</option>
+                  </Select>
+                  <Button type="submit" variant="secondary">Record payment</Button>
+                </form>
               )}
             </Panel>
           );

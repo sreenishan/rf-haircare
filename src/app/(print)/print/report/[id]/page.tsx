@@ -1,9 +1,8 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/access";
+import { CAN } from "@/lib/access";
 import { SCALE_LABEL, VIEW_LABEL } from "@/lib/constants";
-import { clinicDetails, clinicOfPatient } from "@/lib/clinics";
 import { Letterhead } from "@/components/letterhead";
 import { alignStyle } from "@/components/photo-frame";
 import { daysBetween, fmtDate, fmtDateTime } from "@/lib/utils";
@@ -22,7 +21,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   const s = await db();
   const p = s.patients.find((x) => x.id === id && x.status !== "erased");
   const log = s.exportLog.find((e) => e.id === Number(sp.log) && e.patientId === id);
-  if (!p || !can(user, "export")) notFound();
+  if (!p || !CAN.export.includes(user.role)) notFound();
   if (!log || daysBetween(log.at, new Date()) > 0) {
     return (
       <div className="print-sheet">
@@ -42,7 +41,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
 
   return (
     <article className="print-sheet text-[12.5px] text-ink">
-      <Letterhead clinic={clinicDetails(clinicOfPatient(s, p))} title="Hair progress report" />
+      <Letterhead clinic={s.settings} title="Hair progress report" />
       <section className="mb-[14px] grid grid-cols-2 gap-[6px] text-[12.5px]">
         <p><span className="text-ink-3">Patient: </span><span className="font-semibold">{p.name}</span> ({p.age} / {p.sex})</p>
         <p><span className="text-ink-3">UHID: </span>{p.uhid}</p>

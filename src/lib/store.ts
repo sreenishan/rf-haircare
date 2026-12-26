@@ -2,9 +2,6 @@ import "server-only";
 import { cache } from "react";
 import { join } from "node:path";
 import { pool, type Queryable } from "./pg";
-import { getCurrentUser } from "./auth";
-import { checkClinics, clinicById, clinicDetails, clinicsOf, onlyClinics } from "./clinics";
-import { pickedClinic } from "./clinic-pick";
 import type { AuditEntry, Settings, Store, Templates } from "./types";
 
 /**
@@ -26,7 +23,7 @@ export const DATA_DIR = process.env.DATA_DIR ?? join(process.cwd(), "data");
 
 type ColType = "int" | "text" | "bool" | "ts" | "date" | "json";
 type Col = { key: string; col: string; type: ColType };
-type TableName = Exclude<keyof Store, "seq" | "all" | "templates" | "settings">;
+type TableName = Exclude<keyof Store, "seq" | "templates" | "settings">;
 
 interface Spec {
   table: string;
@@ -52,29 +49,16 @@ function cols(def: string): Col[] {
 }
 
 const SPECS: Record<TableName | "packagePayments", Spec> = {
-  clinics: { table: "clinics", cols: cols("id:int name code address phone createdAt:ts"), pk: ["id"], order: "id" },
-  users: {
-    table: "users",
-    cols: cols("id:int username name role title patientId:int active:bool createdAt:ts clinicIds:json permissions:json weeklyOff:json qualifications registrationNo speciality experienceYears:int signatureFile"),
-    pk: ["id"],
-    order: "id",
-  },
-  leaves: {
-    table: "doctor_leave",
-    cols: cols("id:int doctorId:int kind fromDate:date toDate:date fromMin:int toMin:int clinicId:int note addedBy addedAt:ts"),
-    pk: ["id"],
-    order: "from_date, id",
-    where: "to_date >= current_date - 400",
-  },
+  users: { table: "users", cols: cols("id:int username name role title patientId:int active:bool createdAt:ts"), pk: ["id"], order: "id" },
   patients: {
     table: "patients",
-    cols: cols("id:int uhid name age:int sex phone city source doctorId:int enrolledAt:ts status abhaNumber appActivatedAt:ts appCode appCodeAt:ts appCodeTries:int pattern clinicId:int"),
+    cols: cols("id:int uhid name age:int sex phone city source doctorId:int enrolledAt:ts status abhaNumber appActivatedAt:ts appCode pattern"),
     pk: ["id"],
     order: "id",
   },
   skinReferrals: {
     table: "skin_referrals",
-    cols: cols("id:int uhid name age:int sex phone city concern referredAt:ts referredBy status patientId:int clinicId:int"),
+    cols: cols("id:int uhid name age:int sex phone city concern referredAt:ts referredBy status patientId:int"),
     pk: ["id"],
     order: "id",
   },
@@ -116,17 +100,9 @@ const SPECS: Record<TableName | "packagePayments", Spec> = {
   },
   appointments: {
     table: "appointments",
-    cols: cols("id:int name phone age:int sex city concern doctorId:int scheduledAt:ts durationMin:int status patientId:int notes bookedBy bookedAt:ts arrivedAt:ts closedNote movedFrom:ts cancelAlertAt:ts mode purpose clinicId:int"),
+    cols: cols("id:int name phone age:int sex city concern doctorId:int scheduledAt:ts durationMin:int status patientId:int notes bookedBy bookedAt:ts arrivedAt:ts closedNote"),
     pk: ["id"],
     order: "scheduled_at, id",
-  },
-  queue: {
-    table: "clinic_queue",
-    cols: cols("id:int ref patientId:int doctorId:int reason arrivedAt:ts calledAt:ts doneAt:ts clinicId:int"),
-    pk: ["id"],
-    order: "arrived_at, id",
-    // Only the live queue needs these; reports read older rows with SQL.
-    where: "arrived_at >= now() - interval '2 days'",
   },
   treatmentSessions: {
     table: "treatment_sessions",
@@ -146,14 +122,6 @@ const SPECS: Record<TableName | "packagePayments", Spec> = {
     pk: ["id"],
     order: "id",
   },
-  followUps: { table: "follow_ups", cols: cols("id:int patientId:int at:ts byId:int by=by_name result cause note nextAt:ts"), pk: ["id"], order: "at, id" },
-  questions: {
-    table: "patient_questions",
-    cols: cols("id:int patientId:int topic body photos:json askedAt:ts answer nextStep answeredBy answeredById:int answeredAt:ts seenAt:ts"),
-    pk: ["id"],
-    order: "asked_at, id",
-  },
-  hairChecks: { table: "hair_checks", cols: cols("id:int patientId:int at:ts feeling note"), pk: ["id"], order: "at, id" },
   consents: { table: "consents", cols: cols("id:int patientId:int purpose grantedAt:ts revokedAt:ts recordedBy method"), pk: ["id"], order: "id" },
   exportLog: { table: "export_log", cols: cols("id:int patientId:int what purpose by=by_name at:ts=logged_at"), pk: ["id"], order: "id DESC" },
   erasureRequests: {
@@ -183,12 +151,9 @@ const SPECS: Record<TableName | "packagePayments", Spec> = {
  * Delete order (reversed) keeps users before patients, satisfying the same FK.
  */
 const ORDER: (TableName | "packagePayments")[] = [
-  "clinics",
   "patients",
   "users",
-  "leaves",
   "appointments",
-  "queue",
   "skinReferrals",
   "intakes",
   "caseSheets",
@@ -201,9 +166,6 @@ const ORDER: (TableName | "packagePayments")[] = [
   "treatmentSessions",
   "reviews",
   "releases",
-  "followUps",
-  "hairChecks",
-  "questions",
   "consents",
   "exportLog",
   "erasureRequests",
@@ -306,23 +268,8 @@ function flatten(s: Store): Record<string, Row[]> {
   return t;
 }
 
-/**
- * The records this person may see, for this request. Treat as read-only.
- * Doctors and staff get their own clinics; with several, only the one chosen
- * at the top of the page. `settings` carries the name and phone of the clinic
- * in view, or of the patient's own clinic in the patient app.
- */
-export const db = cache(async (): Promise<Store> => {
-  const [all, user, picked] = await Promise.all([loadAll(pool(), true), getCurrentUser(), pickedClinic()]);
-  if (!user || user.role === "patient") {
-    const own = all.patients.find((p) => p.id === user?.patientId);
-    return { ...all, all, settings: { ...all.settings, ...clinicDetails(clinicById(all, own?.clinicId ?? 1)) } };
-  }
-  const mine = clinicsOf(all, user);
-  const view = mine.filter((c) => c.id === picked);
-  const s = onlyClinics(all, (view.length ? view : mine).map((c) => c.id));
-  return { ...s, settings: { ...all.settings, ...clinicDetails(s.clinics[0] ?? clinicById(all, 1)) } };
-});
+/** The clinic's records for this request. Treat as read-only. */
+export const db = cache(async (): Promise<Store> => loadAll(pool(), true));
 
 export type SqlStep = (sql: string, params?: unknown[]) => void;
 
@@ -330,27 +277,18 @@ export type SqlStep = (sql: string, params?: unknown[]) => void;
  * Change the store and save it in one transaction. `fn` receives a fresh,
  * mutable snapshot; `sql` queues extra statements (run after the row
  * changes, in the same transaction) for data the snapshot does not hold.
- * Doctors and staff can only reach records of the clinics they work at: other
- * rows are not in their snapshot, so they are neither changed nor deleted.
  */
 export async function tx<T>(fn: (s: Store, sql: SqlStep) => T): Promise<T> {
-  const user = await getCurrentUser();
   const client = await pool().connect();
   try {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext('hair_scalp_write'))");
-    const all = await loadAll(client, false);
-    const team = user && user.role !== "patient";
-    const s = team ? onlyClinics(all, clinicsOf(all, user).map((c) => c.id)) : { ...all, all };
-    const before = structuredClone(flatten(s));
+    const s = await loadAll(client, false);
+    const before = flatten(structuredClone(s));
     const beforeSeq = { ...s.seq };
     const beforeCfg = JSON.stringify([s.templates, s.settings]);
     const extra: [string, unknown[]][] = [];
     const result = fn(s, (sql, params = []) => extra.push([sql, params]));
-    if (team) {
-      const had = new Map(Object.entries(before).map(([k, rows]) => [k, new Set(rows.map((r) => r.id))]));
-      checkClinics(s, (list, row) => !had.get(list)?.has(row.id));
-    }
     const after = flatten(s);
 
     // Deletes run children first, inserts and updates parents first.

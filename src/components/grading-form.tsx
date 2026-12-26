@@ -24,7 +24,7 @@ export function GradingFields({ scales }: { scales: GradingScale[] }) {
 
   return (
     <div className="space-y-[14px]">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-[12px]">
+      <div className="grid gap-[12px] sm:grid-cols-2">
         <div>
           <Label htmlFor="scale" required>Scale</Label>
           <Select id="scale" name="scale" value={scale} onChange={(e) => setScale(e.target.value as GradingScale)}>

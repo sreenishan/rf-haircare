@@ -1,5 +1,4 @@
 import { getCurrentUser } from "@/lib/auth";
-import { can } from "@/lib/access";
 import { db } from "@/lib/store";
 import { readPhoto } from "@/lib/photo-storage";
 
@@ -18,7 +17,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const patient = s.patients.find((p) => p.id === photo.patientId);
   if (!patient || patient.status === "erased") return new Response("Not found", { status: 404 });
 
-  if (user.role !== "patient" && !can(user, "records")) return new Response("Forbidden", { status: 403 });
   if (user.role === "patient") {
     const own = user.patientId === photo.patientId;
     const released = s.releases.some(

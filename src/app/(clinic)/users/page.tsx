@@ -1,201 +1,174 @@
-import { ChevronRight, Plus } from "lucide-react";
 import { db } from "@/lib/store";
 import { q } from "@/lib/pg";
 import { requireUser } from "@/lib/auth";
-import { changeClinicCode, createUser, reassignPatients, resetUserPassword, setUserActive, updateUser } from "@/app/actions/users";
-import { SendForm, SidePanel } from "@/components/ui/side-panel";
-import { Card, CardHead, Initials, SoftField, SoftPage, softInput, softPrimary, softQuiet } from "@/components/ui/soft";
-import { CopyCode } from "@/components/settings/copy-code";
-import { clinicCode } from "@/lib/clinic-code";
+import { ROLE_LABEL } from "@/lib/constants";
+import { approveRequest, createUser, reassignPatients, rejectRequest, resetUserPassword, setUserActive, updateUser } from "@/app/actions/users";
+import { PageHeader, Panel } from "@/components/ui/panel";
+import { Button } from "@/components/ui/button";
+import { Field, FieldGrid, Input, Select } from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
-import { cn, fmtDateTime } from "@/lib/utils";
-import { worksAt } from "@/lib/clinics";
-import { RightsForm } from "@/components/users/rights";
-import type { Role, User } from "@/lib/types";
+import { ErrorBanner } from "@/components/form-bits";
+import { fmtDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Users" };
 
-const ROLE: Record<Role, string> = { doctor: "Doctor", staff: "Clinic staff", owner: "Owner", patient: "Patient" };
-const PASSWORD_HINT = "At least 10 characters, with letters and numbers. They choose their own at the first sign-in.";
-const what = (role: Role, title: string) => (title && title !== ROLE[role] ? `${ROLE[role]}, ${title}` : ROLE[role]);
+const PW_HINT = "At least 10 characters with letters and numbers. They must change it at first sign-in.";
 
-export default async function UsersPage() {
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const me = await requireUser();
+  const { error } = await searchParams;
   const s = await db();
   const meta = new Map(
     (await q<{ id: number; last_login_at: Date | null; locked_until: Date | null; must_change_password: boolean; email: string | null; mobile: string | null }>(
       "SELECT id, last_login_at, locked_until, must_change_password, email, mobile FROM users WHERE role <> 'patient'"
     )).map((r) => [r.id, r])
   );
-  const codes = await Promise.all(s.all!.clinics.map(async (c) => ({ ...c, code: await clinicCode(c.id) })));
-  const several = codes.length > 1;
-  const clinicNames = (u: User) => (u.role === "owner" ? "Every clinic" : codes.filter((c) => worksAt(u, c.id)).map((c) => c.name).join(", ") || "no clinic");
+  const requests = await q<{ id: number; name: string; mobile: string; email: string; role: string; title: string; username: string; created_at: Date; verified_at: Date | null }>(
+    "SELECT id, name, mobile, email, role, title, username, created_at, verified_at FROM access_requests WHERE status = 'pending' ORDER BY created_at"
+  );
   const staff = s.users.filter((u) => u.role !== "patient").sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
   const doctors = staff.filter((u) => u.role === "doctor" && u.active);
-  const active = staff.filter((u) => u.active).length;
   const load = (id: number) => s.patients.filter((p) => p.doctorId === id && p.status !== "erased").length;
 
   return (
-    <SoftPage
-      title="Users"
-      text="People who can sign in to the clinic software. Patients sign in through the app."
-      actions={
-        <SidePanel title="Add a user" note="Give them the username and password in person." className={softPrimary} button={<><Plus className="size-[18px]" aria-hidden /> Add a user</>}>
-          <SendForm action={createUser} submit="Add user">
-            <SoftField label="Full name" name="name" required minLength={2} maxLength={80} autoComplete="off" autoFocus />
-            <RolePick roles={["doctor", "staff", "owner"]} />
-            {several && <ClinicPick clinics={codes} />}
-            <SoftField label="Title (optional)" name="title" maxLength={60} placeholder="MD Dermatology, Front desk" />
-            <SoftField label="Username" name="username" required maxLength={32} autoCapitalize="none" spellCheck={false} autoComplete="off" hint="Small letters, numbers, dots or dashes." />
-            <SoftField label="Temporary password" name="password" type="password" autoComplete="new-password" required maxLength={128} hint={PASSWORD_HINT} />
-            <SoftField label="Email (optional)" name="email" type="email" maxLength={120} autoComplete="off" hint="For sign-in codes and a forgotten password." />
-            <SoftField label="Mobile number (optional)" name="mobile" type="tel" maxLength={14} autoComplete="off" />
-          </SendForm>
-        </SidePanel>
-      }
-    >
-      <Card delay={60}>
-        <div className="flex flex-wrap items-center justify-between gap-x-[24px] gap-y-[16px] px-[15px] py-[18px] sm:px-[20px]">
-          <div className="min-w-0 basis-[320px] grow">
-            <h2 className="text-[18px] font-bold leading-[1.25] tracking-[-0.02em]">Clinic code</h2>
-            <p className="mt-[4px] max-w-[62ch] text-[15px] text-[#2f5242]">Doctors and staff type this code when they sign up, and get in at once. Give it only to your own team: it opens patient records.{several && " Each clinic has its own code."}</p>
-          </div>
-          {codes.map(({ id, name, code }) => (
-          <div key={id} className={cn("flex flex-wrap items-center gap-[12px]", several && "w-full justify-between border-t border-[#eddfbc] pt-[14px]")}>
-          {several && <p className="min-w-0 flex-1 basis-[180px] font-semibold">{name}</p>}
-          <p className="rounded-[12px] bg-[#f9ebca] px-[18px] py-[9px] text-[24px] font-bold tabular-nums tracking-[0.06em]">{code}</p>
-          <div className="flex flex-wrap gap-[8px] max-sm:w-full max-sm:[&>button]:flex-1">
-            <CopyCode code={code} />
-            <SidePanel title="Make a new code?" note="Do this when someone leaves, or when a stranger may have seen the code." button="New code" className={softQuiet}>
-              <p className="mb-[18px]">The old code stops working at once. People who already joined keep their access.</p>
-              <SendForm action={changeClinicCode} hidden={{ clinicId: id }} submit="Make a new code" />
-            </SidePanel>
-          </div>
-          </div>
-          ))}
-        </div>
-      </Card>
+    <>
+      <PageHeader title="Users" subtitle="Doctors, clinic staff and owners who can sign in to the clinic software. Patients sign in through the app." />
+      <ErrorBanner message={error} />
+      <div className="grid max-w-[1100px] gap-[20px]">
+        {requests.length > 0 && (
+          <Panel title={`Access requests (${requests.length})`}>
+            <p className="-mt-[4px] mb-[12px] text-[12.5px] text-ink-3">
+              People who registered on the sign-in page. They can&rsquo;t sign in until you approve them. Check that you know each person before approving.
+            </p>
+            <ul className="divide-y divide-line">
+              {requests.map((r) => (
+                <li key={r.id} className="py-[14px] first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-center gap-[8px]">
+                    <span className="text-[14px] font-medium text-ink">{r.name}</span>
+                    <span className="font-mono text-[12.5px] text-ink-3">{r.username}</span>
+                    <Badge tone="info">Asked to join as {r.role === "doctor" ? "doctor" : "clinic staff"}</Badge>
+                    {r.verified_at ? <Badge tone="ok">Email confirmed</Badge> : <Badge tone="warn">Email not confirmed</Badge>}
+                  </div>
+                  <p className="mt-[2px] text-[12.5px] text-ink-3">
+                    {r.title || "No title"} · {r.email} · {r.mobile} · Requested {fmtDateTime(r.created_at.toISOString())}
+                  </p>
+                  <div className="mt-[10px] flex flex-wrap items-center gap-[10px]">
+                    <form action={approveRequest} className="flex flex-wrap items-center gap-[10px]">
+                      <input type="hidden" name="requestId" value={r.id} />
+                      <Select name="role" defaultValue={r.role} aria-label={`Role for ${r.name}`} className="w-auto min-w-[150px] max-sm:w-full">
+                        <option value="doctor">Doctor</option>
+                        <option value="staff">Clinic staff</option>
+                      </Select>
+                      <Input name="title" defaultValue={r.title} aria-label={`Title for ${r.name}`} placeholder="Title" className="w-full sm:w-[200px]" maxLength={60} />
+                      <Button type="submit">Approve</Button>
+                    </form>
+                    <form action={rejectRequest}>
+                      <input type="hidden" name="requestId" value={r.id} />
+                      <Button type="submit" variant="secondary">Reject</Button>
+                    </form>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
 
-      <Card delay={120}>
-        <CardHead title="Clinic team" tag={`${active} ${active === 1 ? "person" : "people"}`} />
-        <ul>
-          {staff.map((u) => {
-            const m = meta.get(u.id);
-            const locked = Boolean(m?.locked_until && m.locked_until > new Date());
-            const last = m?.last_login_at ? fmtDateTime(m.last_login_at.toISOString()) : "never";
-            const patients = u.role === "doctor" ? load(u.id) : 0;
-            const others = doctors.filter((d) => d.id !== u.id);
-            const mine = u.id === me.id;
-            return (
-              <li key={u.id} className="border-t border-[#eddfbc]">
-                <SidePanel
-                  title={u.name}
-                  note={`Username ${u.username}. Last sign-in: ${last}.`}
-                  className="flex w-full items-center gap-[14px] px-[15px] py-[14px] text-left hover:bg-[#fff2d5] sm:px-[20px]"
-                  button={
-                    <>
-                      <Initials name={u.name} className={u.active ? undefined : "bg-[#faeccb] text-[#2f5242]"} />
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-x-[9px] gap-y-[4px] text-[15.5px] font-semibold">
-                          {u.name}{mine && " (you)"}
-                          {!u.active && <Badge tone="critical">No access</Badge>}
-                          {locked && <Badge tone="warn">Locked, wrong password too often</Badge>}
-                          {m?.must_change_password && u.active && <Badge tone="info">Temporary password</Badge>}
-                        </span>
-                        <span className="mt-[2px] block text-[14px] text-[#2f5242]">{what(u.role, u.title)}{u.role === "doctor" && `. ${patients} ${patients === 1 ? "patient" : "patients"}`}{several && `. ${clinicNames(u)}`}{u.permissions && ". Own rights"}</span>
-                      </span>
-                      <span className="shrink-0 text-[14px] text-[#2f5242] max-md:hidden">Last sign-in: {last}</span>
-                      <ChevronRight className="size-[20px] shrink-0 text-[#2f5242]" aria-hidden />
-                    </>
-                  }
-                >
-                  <SendForm action={updateUser} hidden={{ userId: u.id }} submit="Save changes">
-                    <SoftField label="Full name" name="name" defaultValue={u.name} required minLength={2} maxLength={80} />
-                    <RolePick roles={["doctor", "staff", "owner"]} value={u.role} />
-                    {several && <ClinicPick clinics={codes} value={u.clinicIds} />}
-                    <SoftField label="Title" name="title" defaultValue={u.title} maxLength={60} placeholder="MD Dermatology, Front desk" />
-                    <SoftField label="Email" name="email" type="email" defaultValue={m?.email ?? ""} maxLength={120} />
-                    <SoftField label="Mobile number" name="mobile" type="tel" defaultValue={m?.mobile ?? ""} maxLength={14} />
-                  </SendForm>
-                  {!mine && (
-                    <div className="mt-[24px] grid gap-[10px] border-t border-[#eddfbc] pt-[22px]">
-                      {u.active && (u.role === "doctor" || u.role === "staff") && <More label="What they can do"><RightsForm key={`${u.role}${JSON.stringify(u.permissions)}`} user={u} /></More>}
-                      {patients > 0 && others.length > 0 && (
-                        <More label={`Move ${patients} ${patients === 1 ? "patient" : "patients"} to another doctor`}>
-                          <SendForm action={reassignPatients} hidden={{ fromId: u.id }} submit="Move the patients">
-                            <label className="block text-[14.5px] font-semibold">
-                              <span className="mb-[6px] block">New doctor</span>
-                              <select name="toId" className={softInput}>{others.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
-                            </label>
-                          </SendForm>
-                        </More>
+        <Panel title="Add a user">
+          <form action={createUser}>
+            <FieldGrid>
+              <Field label="Full name" required span={4}><Input name="name" required maxLength={80} /></Field>
+              <Field label="Username" required span={4} hint="Lowercase letters, numbers, dots or dashes."><Input name="username" required maxLength={32} autoCapitalize="none" spellCheck={false} /></Field>
+              <Field label="Role" required span={4}>
+                <Select name="role" required defaultValue="">
+                  <option value="" disabled>Choose…</option>
+                  <option value="doctor">Doctor (dermatologist)</option>
+                  <option value="staff">Clinic staff</option>
+                  <option value="owner">Clinic owner</option>
+                </Select>
+              </Field>
+              <Field label="Title" span={4}><Input name="title" maxLength={60} placeholder="e.g. MD Dermatology, Front desk" /></Field>
+              <Field label="Email" span={4} hint="For email sign-in codes and password reset."><Input name="email" type="email" maxLength={120} autoComplete="off" /></Field>
+              <Field label="Mobile number" span={4}><Input name="mobile" type="tel" inputMode="tel" maxLength={14} placeholder="10-digit number" /></Field>
+              <Field label="Temporary password" required span={4} hint={PW_HINT}><Input name="password" type="password" autoComplete="new-password" required maxLength={128} /></Field>
+            </FieldGrid>
+            <div className="mt-[20px] flex justify-end"><Button type="submit">Add user</Button></div>
+          </form>
+        </Panel>
+
+        <Panel title={`Clinic users (${staff.filter((u) => u.active).length} active)`}>
+          <ul className="divide-y divide-line">
+            {staff.map((u) => {
+              const m = meta.get(u.id);
+              const locked = m?.locked_until && m.locked_until > new Date();
+              return (
+                <li key={u.id} className="py-[14px] first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-center gap-[8px]">
+                    <span className="text-[14px] font-medium text-ink">{u.name}</span>
+                    <span className="font-mono text-[12.5px] text-ink-3">{u.username}</span>
+                    <Badge tone={u.role === "owner" ? "accent" : "neutral"}>{ROLE_LABEL[u.role]}</Badge>
+                    {!u.active && <Badge tone="critical">Deactivated</Badge>}
+                    {locked && <Badge tone="warn">Locked after failed sign-ins</Badge>}
+                    {m?.must_change_password && u.active && <Badge tone="info">Temporary password</Badge>}
+                    {u.id === me.id && <Badge tone="ok">You</Badge>}
+                  </div>
+                  <p className="mt-[2px] text-[12.5px] text-ink-3">
+                    {u.title || "No title"}{m?.email && ` · ${m.email}`}{m?.mobile && ` · ${m.mobile}`} · Last sign-in {m?.last_login_at ? fmtDateTime(m.last_login_at.toISOString()) : "never"}
+                    {u.role === "doctor" && ` · ${load(u.id)} patient(s)`}
+                  </p>
+                  <details className="mt-[8px]">
+                    <summary className="cursor-pointer text-[12.5px] font-medium text-accent">Manage</summary>
+                    <div className="mt-[10px] grid gap-[14px] rounded-[10px] border border-line bg-surface-3 p-[14px] lg:grid-cols-2">
+                      <form action={updateUser} className="space-y-[10px]">
+                        <input type="hidden" name="userId" value={u.id} />
+                        <div className="grid gap-[10px] sm:grid-cols-2">
+                          <Input name="name" defaultValue={u.name} required aria-label="Full name" />
+                          <Input name="title" defaultValue={u.title} aria-label="Title" placeholder="Title" />
+                          <Input name="email" type="email" defaultValue={m?.email ?? ""} aria-label="Email" placeholder="Email" maxLength={120} />
+                          <Input name="mobile" type="tel" defaultValue={m?.mobile ?? ""} aria-label="Mobile number" placeholder="Mobile number" maxLength={14} />
+                          <Select name="role" defaultValue={u.role} aria-label="Role">
+                            <option value="doctor">Doctor</option>
+                            <option value="staff">Clinic staff</option>
+                            <option value="owner">Clinic owner</option>
+                          </Select>
+                          <Button type="submit" variant="secondary">Save details</Button>
+                        </div>
+                      </form>
+                      {u.id !== me.id && (
+                        <form action={resetUserPassword} className="space-y-[10px]">
+                          <input type="hidden" name="userId" value={u.id} />
+                          <div className="grid gap-[10px] sm:grid-cols-[1fr_auto]">
+                            <Input name="password" type="password" autoComplete="new-password" required maxLength={128} aria-label="New temporary password" placeholder="New temporary password" />
+                            <Button type="submit" variant="secondary">Reset password</Button>
+                          </div>
+                          <p className="text-[12px] text-ink-3">Also unlocks the account and signs them out everywhere.</p>
+                        </form>
                       )}
-                      <More label={locked ? "Give a new password and unlock" : "Give a new password"}>
-                        <SendForm action={resetUserPassword} hidden={{ userId: u.id }} submit="Save the new password">
-                          <SoftField label="New temporary password" name="password" type="password" autoComplete="new-password" required maxLength={128} hint={`${PASSWORD_HINT} They are signed out everywhere.`} />
-                        </SendForm>
-                      </More>
-                      {u.active ? (
-                        <More label="Take away access" danger>
-                          <p className="mb-[14px]">{u.name} is signed out at once and can&rsquo;t sign in. Everything they wrote stays. You can give access again at any time.</p>
-                          <SendForm action={setUserActive} hidden={{ userId: u.id, active: 0 }} submit="Take away access" tone="danger" />
-                        </More>
-                      ) : (
-                        <SendForm action={setUserActive} hidden={{ userId: u.id, active: 1 }} submit="Give access again" tone="quiet" />
+                      {u.role === "doctor" && load(u.id) > 0 && doctors.some((d) => d.id !== u.id) && (
+                        <form action={reassignPatients} className="flex flex-wrap items-center gap-[10px]">
+                          <input type="hidden" name="fromId" value={u.id} />
+                          <span className="text-[13px] text-ink-2">Move their patients to</span>
+                          <Select name="toId" aria-label="Doctor to move patients to" className="w-auto min-w-[180px]">
+                            {doctors.filter((d) => d.id !== u.id).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                          </Select>
+                          <Button type="submit" variant="secondary">Move patients</Button>
+                        </form>
+                      )}
+                      {u.id !== me.id && (
+                        <form action={setUserActive} className="flex items-center">
+                          <input type="hidden" name="userId" value={u.id} />
+                          <input type="hidden" name="active" value={u.active ? "0" : "1"} />
+                          <Button type="submit" variant={u.active ? "danger" : "secondary"}>{u.active ? "Deactivate" : "Reactivate"}</Button>
+                        </form>
                       )}
                     </div>
-                  )}
-                </SidePanel>
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
-    </SoftPage>
-  );
-}
-
-function RolePick({ roles, value }: { roles: Role[]; value?: Role }) {
-  return (
-    <fieldset>
-      <legend className="mb-[6px] text-[14.5px] font-semibold">Role</legend>
-      <div className="flex flex-wrap gap-[7px]">
-        {roles.map((r) => (
-          <label key={r} className="relative inline-flex h-[42px] cursor-pointer items-center rounded-[11px] border border-[#d2c8a8] px-[14px] text-[14.5px] font-semibold hover:bg-[#f9ebca] has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
-            <input type="radio" name="role" value={r} defaultChecked={r === value} required className="absolute inset-0 cursor-pointer opacity-0" />
-            {ROLE[r]}
-          </label>
-        ))}
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
       </div>
-    </fieldset>
-  );
-}
-
-function ClinicPick({ clinics, value }: { clinics: { id: number; name: string }[]; value?: number[] }) {
-  return (
-    <fieldset>
-      <legend className="mb-[6px] text-[14.5px] font-semibold">Works at</legend>
-      <div className="grid gap-[8px]">
-        {clinics.map((c) => (
-          <label key={c.id} className="flex min-h-[46px] cursor-pointer items-center gap-[11px] rounded-[11px] border border-[#d2c8a8] px-[13px] py-[8px] text-[15px] has-[:checked]:border-accent has-[:checked]:bg-[#f9ebca]">
-            <input type="checkbox" name="clinic" value={c.id} defaultChecked={value?.includes(c.id)} className="size-[18px] shrink-0 accent-[#164734]" />{c.name}
-          </label>
-        ))}
-      </div>
-      <p className="mt-[5px] text-[14px] text-[#2f5242]">They see only the patients of these clinics. An owner sees every clinic.</p>
-    </fieldset>
-  );
-}
-
-/** A button-like line that opens the step below it. */
-function More({ label, danger, children }: { label: string; danger?: boolean; children: React.ReactNode }) {
-  return (
-    <details className="group rounded-[13px] border border-[#d2c8a8] open:pb-[16px]">
-      <summary className={cn("flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-[10px] rounded-[12px] px-[15px] py-[8px] text-[15px] font-semibold hover:bg-[#fff2d5]", danger ? "text-[#b42323]" : "text-accent")}>
-        {label}<ChevronRight className="size-[18px] shrink-0 transition-transform group-open:rotate-90" aria-hidden />
-      </summary>
-      <div className="px-[15px] pt-[10px]">{children}</div>
-    </details>
+    </>
   );
 }

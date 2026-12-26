@@ -4,12 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, db, nextId, tx } from "@/lib/store";
 import { authorize } from "@/lib/auth";
+import { CAN } from "@/lib/access";
 import { flash } from "@/lib/flash";
 import { packagePaid } from "@/lib/hair";
 import { failPath } from "@/lib/writes";
-import { awayForPatient, nextDayIn } from "@/lib/leave";
-import { inr, isoDay, str } from "@/lib/utils";
-import type { FormResult } from "@/components/ui/side-panel";
+import { inr, str } from "@/lib/utils";
 
 function fail(path: string, message: string): never {
   redirect(failPath(path, message));
@@ -23,7 +22,7 @@ function when(date: string, time: string): Date | null {
 
 /** Sells a package from the clinic's templates and books every session. */
 export async function createPackage(fd: FormData) {
-  const user = await authorize("packages");
+  const user = await authorize([...CAN.billing, "doctor"]);
   const patientId = Number(str(fd, "patientId"));
   const back = `/patients/${patientId}/sessions`;
   const s0 = await db();
@@ -36,10 +35,6 @@ export async function createPackage(fd: FormData) {
   if (!first) fail(back, "Choose the date and time of the first session.");
   if (!Number.isInteger(advance) || advance < 0 || advance > t.price) fail(back, `Advance must be between ₹0 and ${inr(t.price)}.`);
   if (advance > 0 && !["Cash", "UPI", "Card"].includes(mode)) fail(back, "Choose how the advance was paid.");
-
-  const time = str(fd, "firstTime") || "16:00";
-  const gone = awayForPatient(s0, patientId, isoDay(first), time, 45);
-  if (gone) fail(back, gone);
 
   await tx((s) => {
     const id = nextId(s, "packages");
@@ -59,7 +54,7 @@ export async function createPackage(fd: FormData) {
     for (let n = 1; n <= t.sessions; n++) {
       const d = new Date(first);
       d.setDate(d.getDate() + (n - 1) * t.intervalDays);
-      s.treatmentSessions.push({ id: nextId(s, "treatmentSessions"), patientId, packageId: id, number: n, scheduledAt: when(nextDayIn(s, patientId, isoDay(d), time, 45), time)!.toISOString(), status: "scheduled", consentSigned: false, notes: "" });
+      s.treatmentSessions.push({ id: nextId(s, "treatmentSessions"), patientId, packageId: id, number: n, scheduledAt: d.toISOString(), status: "scheduled", consentSigned: false, notes: "" });
     }
     audit(s, { by: user.name, action: "Package sold", patientId, detail: `${t.name}, ${inr(t.price)}, advance ${inr(advance)}` });
   });
@@ -68,31 +63,31 @@ export async function createPackage(fd: FormData) {
   redirect(back);
 }
 
-export async function recordPayment(_prev: FormResult, fd: FormData): Promise<FormResult> {
-  const user = await authorize("billing");
+export async function recordPayment(fd: FormData) {
+  const user = await authorize(CAN.billing);
   const packageId = Number(str(fd, "packageId"));
+  const back = str(fd, "back") || "/billing";
   const amount = Number(str(fd, "amount"));
   const mode = str(fd, "mode") as "Cash" | "UPI" | "Card";
   const pkg = (await db()).packages.find((p) => p.id === packageId);
-  if (!pkg) return { error: "This package was not found." };
+  if (!pkg) fail(back, "Package not found.");
   const due = pkg.price - packagePaid(pkg);
-  if (!Number.isInteger(amount) || amount <= 0) return { error: "Enter the amount in whole rupees." };
-  if (amount > due) return { error: due > 0 ? `Only ${inr(due)} is still due on this package.` : "This package is already paid in full." };
-  if (!["Cash", "UPI", "Card"].includes(mode)) return { error: "Choose how it was paid." };
+  if (!Number.isInteger(amount) || amount <= 0) fail(back, "Enter the amount in whole rupees.");
+  if (amount > due) fail(back, `Only ${inr(due)} is outstanding on this package.`);
+  if (!["Cash", "UPI", "Card"].includes(mode)) fail(back, "Choose the payment mode.");
   await tx((s) => {
     const p = s.packages.find((x) => x.id === packageId)!;
     p.payments.push({ id: nextId(s, "payments"), amount, mode, paidAt: new Date().toISOString(), receivedBy: user.name });
     audit(s, { by: user.name, action: "Payment received", patientId: p.patientId, detail: `${inr(amount)} by ${mode} on ${p.invoiceNo}` });
   });
-  revalidatePath("/billing");
-  revalidatePath(`/patients/${pkg.patientId}/sessions`);
+  revalidatePath(back);
   await flash(`${inr(amount)} received by ${mode}.`);
-  return { done: Date.now() };
+  redirect(back);
 }
 
 /** Logs a session as done: consent must be signed and a note written. */
 export async function completeSession(fd: FormData) {
-  const user = await authorize("sessions");
+  const user = await authorize(CAN.sessions);
   const id = Number(str(fd, "sessionId"));
   const back = str(fd, "back") || "/sessions";
   const notes = str(fd, "notes");
@@ -117,16 +112,13 @@ export async function completeSession(fd: FormData) {
 }
 
 export async function updateSession(fd: FormData) {
-  const user = await authorize("sessions");
+  const user = await authorize(CAN.sessions);
   const id = Number(str(fd, "sessionId"));
   const back = str(fd, "back") || "/sessions";
   const op = str(fd, "op");
   if (op === "reschedule") {
     const d = when(str(fd, "date"), str(fd, "time"));
     if (!d) fail(back, "Choose a valid date and time.");
-    const s0 = await db();
-    const gone = awayForPatient(s0, s0.treatmentSessions.find((t) => t.id === id)?.patientId ?? 0, isoDay(d), str(fd, "time"), 45);
-    if (gone) fail(back, gone);
     await tx((s) => {
       const x = s.treatmentSessions.find((t) => t.id === id);
       if (!x || x.status === "done") return;
@@ -151,25 +143,21 @@ export async function updateSession(fd: FormData) {
   redirect(back);
 }
 
-/** Moves a product order on: ready to collect, then collected and paid. A finished order stays as it is. */
-export async function updateOrder(_prev: FormResult, fd: FormData): Promise<FormResult> {
-  const user = await authorize("billing");
+export async function updateOrder(fd: FormData) {
+  const user = await authorize(CAN.billing);
   const id = Number(str(fd, "orderId"));
   const status = str(fd, "status");
   const mode = str(fd, "mode");
-  if (status !== "ready" && status !== "collected" && status !== "cancelled") return { error: "Unknown order status." };
-  if (status === "collected" && !["Cash", "UPI", "Card"].includes(mode)) return { error: "Choose how the order was paid." };
-  const error = await tx((s) => {
+  if (!["ready", "collected", "cancelled"].includes(status)) fail("/billing", "Unknown order status.");
+  if (status === "collected" && !["Cash", "UPI", "Card"].includes(mode)) fail("/billing", "Choose how the order was paid.");
+  await tx((s) => {
     const o = s.orders.find((x) => x.id === id);
-    if (!o) return "This order was not found.";
-    if (o.status !== (status === "collected" ? "ready" : "placed")) return "Someone already changed this order. Reload the page to see it.";
-    o.status = status;
+    if (!o) return;
+    o.status = status as "ready" | "collected" | "cancelled";
     if (status === "collected") o.paidMode = mode as "Cash" | "UPI" | "Card";
     audit(s, { by: user.name, action: `Order ${status}`, patientId: o.patientId, detail: `Order ${o.id}` });
-    return null;
   });
-  if (error) return { error };
   revalidatePath("/billing");
   await flash(status === "ready" ? "Order marked ready. The patient sees it in the app." : status === "collected" ? "Order collected and paid." : "Order cancelled.");
-  return { done: Date.now() };
+  redirect("/billing");
 }

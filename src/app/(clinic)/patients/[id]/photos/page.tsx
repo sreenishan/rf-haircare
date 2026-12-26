@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Camera, Columns2 } from "lucide-react";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/access";
+import { CAN } from "@/lib/access";
 import { ALL_VIEWS, VIEW_LABEL, requiredViews } from "@/lib/constants";
 import { withdrawRelease } from "@/app/actions/clinical";
 import { Panel, EmptyState } from "@/components/ui/panel";
@@ -27,7 +27,7 @@ export default async function PhotosPage({ params, searchParams }: { params: Pro
   const source = sp.source === "clinic" || sp.source === "home" ? sp.source : "all";
   const list = all.filter((ph) => ph.view === view && (source === "all" || ph.source === source));
   const releases = s.releases.filter((r) => r.patientId === id).sort((a, b) => b.releasedAt.localeCompare(a.releasedAt));
-  const canClinical = can(user, "clinicalWrite");
+  const canClinical = CAN.clinicalWrite.includes(user.role);
   const q = (o: Record<string, string | undefined>) => {
     const u = new URLSearchParams();
     const merged = { view, source: source === "all" ? undefined : source, ...o };
@@ -38,7 +38,7 @@ export default async function PhotosPage({ params, searchParams }: { params: Pro
   return (
     <div className="space-y-[20px]">
       <Panel
-        title="All photos"
+        title="Photo timeline"
         actions={
           <>
             {view && list.length > 1 && (
@@ -46,7 +46,7 @@ export default async function PhotosPage({ params, searchParams }: { params: Pro
                 <Columns2 size={15} /> Compare
               </Link>
             )}
-            {can(user, "photos") && (
+            {CAN.photos.includes(user.role) && (
               <Link href={`/patients/${id}/photos/capture`} className={buttonVariants({ size: "sm" })}>
                 <Camera size={15} /> Take standard photos
               </Link>
@@ -81,7 +81,7 @@ export default async function PhotosPage({ params, searchParams }: { params: Pro
               ))}
             </div>
             <p className="mb-[12px] text-[12.5px] text-ink-3">
-              Photos are straightened to match the first one of the same area, so they compare fairly.
+              Every photo is shown aligned to the baseline of its view (shift, tilt and zoom corrected), so the sequence compares like with like.
             </p>
             {list.length === 0 ? (
               <p className="text-[13px] text-ink-3">No photos of this view from that source.</p>
@@ -93,7 +93,7 @@ export default async function PhotosPage({ params, searchParams }: { params: Pro
                       <PhotoFrame photo={ph} />
                     </Link>
                     <p className="mt-[2px] text-[11.5px] text-ink-3">
-                      {i === 0 ? "First photo · " : ""}by {ph.takenBy}
+                      {i === 0 ? "Baseline · " : ""}by {ph.takenBy}
                       {ph.alignment && i > 0 ? ` · match ${Math.round(ph.alignment.score * 100)}%` : ""}
                     </p>
                   </li>
@@ -104,9 +104,9 @@ export default async function PhotosPage({ params, searchParams }: { params: Pro
         )}
       </Panel>
 
-      <Panel title="Shared with the patient" bodyClassName="p-0">
+      <Panel title="Released to the patient app" bodyClassName="p-0">
         {releases.length === 0 ? (
-          <EmptyState title="Nothing shared yet" message="The patient sees progress only after the doctor releases a comparison with a note. Use Compare to release one." />
+          <EmptyState title="Nothing released yet" message="The patient sees progress only after the doctor releases a comparison with a note. Use Compare to release one." />
         ) : (
           <ul className="divide-y divide-line">
             {releases.map((r) => {

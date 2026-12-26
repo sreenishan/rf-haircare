@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/access";
+import { CAN } from "@/lib/access";
 import { ALL_VIEWS, VIEW_LABEL } from "@/lib/constants";
 import { releaseProgress } from "@/app/actions/clinical";
 import { Panel, EmptyState } from "@/components/ui/panel";
@@ -29,7 +29,7 @@ export default async function ComparePage({ params, searchParams }: { params: Pr
   return (
     <Panel
       title="Compare photos"
-      actions={<Link href={`/patients/${id}/photos`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Back to all photos</Link>}
+      actions={<Link href={`/patients/${id}/photos`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Back to timeline</Link>}
     >
       <ErrorBanner message={sp.error} />
       {!view || !a || !b ? (
@@ -49,8 +49,8 @@ export default async function ComparePage({ params, searchParams }: { params: Pr
             initialA={a.id}
             initialB={b.id}
             patientId={id}
-            releaseAction={can(user, "clinicalWrite") ? releaseProgress : undefined}
-            reportHref={can(user, "export") ? `/patients/${id}/photos/export?view=${view}` : undefined}
+            releaseAction={CAN.clinicalWrite.includes(user.role) ? releaseProgress : undefined}
+            reportHref={CAN.export.includes(user.role) ? `/patients/${id}/photos/export?view=${view}` : undefined}
           />
         </>
       )}

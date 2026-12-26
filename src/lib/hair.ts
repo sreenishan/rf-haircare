@@ -1,6 +1,6 @@
 import "server-only";
 import type { Patient, Photo, PhotoView, Plan, Review, Store, TreatmentPackage } from "./types";
-import { homeViews, requiredViews } from "./constants";
+import { requiredViews } from "./constants";
 import { addDays, daysBetween, isoDay, pct } from "./utils";
 
 /** Domain rules shared by the clinic screens, the dashboard and the patient app. */
@@ -131,22 +131,6 @@ export function homePhotoDue(s: Store, p: Patient): boolean {
   return daysBetween(last, new Date()) >= s.settings.homePhotoIntervalDays;
 }
 
-/** Today's doses of the active treatment, with the ones already ticked. */
-export function todaysDoses(s: Store, patientId: number) {
-  const plan = activePlan(s, patientId);
-  const today = isoDay();
-  return plan ? dosesDue(plan, new Date()).map((d) => ({ ...d, logged: s.doseLogs.some((l) => l.patientId === patientId && l.date === today && l.itemName === d.itemName && l.time === d.time) })) : [];
-}
-
-/** The photos the patient takes at home: which are still to do this time, and when the next set is due. */
-export function homePhotoCycle(s: Store, p: Patient) {
-  const start = addDays(new Date(), -s.settings.homePhotoIntervalDays).getTime();
-  const views = homeViews(p.pattern);
-  const done = views.filter((v) => s.photos.some((x) => x.patientId === p.id && x.source === "home" && x.view === v && new Date(x.takenAt).getTime() > start));
-  const next = views.find((v) => !done.includes(v));
-  return { views, done, next, nextDue: addDays(lastHomePhotoAt(s, p.id) ?? new Date(), s.settings.homePhotoIntervalDays), remind: Boolean(next) && (done.length > 0 || homePhotoDue(s, p)) };
-}
-
 /** Hair service metrics for the clinic dashboard (the plan's success metrics). */
 export function dashboardMetrics(s: Store) {
   const live = s.patients.filter((p) => p.status !== "erased");
@@ -179,7 +163,7 @@ export function dashboardMetrics(s: Store) {
   const productRevenue = s.orders
     .filter((o) => o.status === "collected")
     .reduce((a, o) => a + o.items.reduce((x, i) => x + i.qty * i.price, 0), 0);
-  const outstanding = pkgs.filter((k) => patientById(s, k.patientId)?.status !== "erased").reduce((a, p) => a + Math.max(0, p.price - packagePaid(p)), 0);
+  const outstanding = pkgs.reduce((a, p) => a + Math.max(0, p.price - packagePaid(p)), 0);
 
   const missed = s.reviews.filter(needsRebooking);
 

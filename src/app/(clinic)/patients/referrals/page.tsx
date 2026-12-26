@@ -2,7 +2,7 @@ import Link from "next/link";
 import { UserPlus } from "lucide-react";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/access";
+import { CAN } from "@/lib/access";
 import { declineReferral } from "@/app/actions/patients";
 import { PageHeader, Panel, EmptyState } from "@/components/ui/panel";
 import { StatusBadge } from "@/components/ui/badge";
@@ -19,12 +19,12 @@ export default async function ReferralsPage() {
   const s = await db();
   const pending = s.skinReferrals.filter((r) => r.status === "pending").sort((a, b) => b.referredAt.localeCompare(a.referredAt));
   const closed = s.skinReferrals.filter((r) => r.status !== "pending").sort((a, b) => b.referredAt.localeCompare(a.referredAt));
-  const canEnrol = can(user, "enrol");
+  const canEnrol = CAN.enrol.includes(user.role);
 
   return (
     <>
       <PageHeader
-        title="Skin referrals"
+        title="Skin module referrals"
         breadcrumb={<Link href="/patients" className="hover:text-accent">Hair patients</Link>}
         subtitle="Skin patients who answered yes to “Hair or scalp concerns?” in the Skin intake."
       />

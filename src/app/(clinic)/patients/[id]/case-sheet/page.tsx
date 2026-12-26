@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/access";
+import { CAN } from "@/lib/access";
 import { scalesFor, SCALE_LABEL } from "@/lib/constants";
 import { saveCaseSheet, saveGrading } from "@/app/actions/clinical";
 import { Panel, EmptyState } from "@/components/ui/panel";
@@ -23,7 +23,7 @@ export default async function CaseSheetPage({ params, searchParams }: { params: 
   const p = s.patients.find((x) => x.id === id)!;
   const sheets = s.caseSheets.filter((c) => c.patientId === id).sort((a, b) => b.signedAt.localeCompare(a.signedAt));
   const grades = s.gradings.filter((g) => g.patientId === id).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
-  const canWrite = can(user, "clinicalWrite");
+  const canWrite = CAN.clinicalWrite.includes(user.role);
   const docName = (uid: number) => s.users.find((u) => u.id === uid)?.name ?? "–";
   const t = s.templates;
 
@@ -32,7 +32,7 @@ export default async function CaseSheetPage({ params, searchParams }: { params: 
       <div className="col-span-12 space-y-[20px] xl:col-span-8">
         <ErrorBanner message={error} />
         {isNew && canWrite ? (
-          <Panel title="New examination">
+          <Panel title="New hair case sheet">
             <form action={saveCaseSheet}>
               <input type="hidden" name="patientId" value={id} />
               <FormSection title="Examination">
@@ -69,19 +69,19 @@ export default async function CaseSheetPage({ params, searchParams }: { params: 
               </FormSection>
               <div className="mt-[24px] flex justify-end gap-[8px] border-t border-line pt-[20px]">
                 <Link href={`/patients/${id}/case-sheet`} className={buttonVariants({ variant: "ghost" })}>Cancel</Link>
-                <Button type="submit">Sign examination</Button>
+                <Button type="submit">Sign case sheet</Button>
               </div>
             </form>
           </Panel>
         ) : null}
 
         <Panel
-          title="Examinations"
-          actions={canWrite && !isNew && <Link href={`/patients/${id}/case-sheet?new=1`} className={buttonVariants({ size: "sm" })}>New examination</Link>}
+          title="Case sheets"
+          actions={canWrite && !isNew && <Link href={`/patients/${id}/case-sheet?new=1`} className={buttonVariants({ size: "sm" })}>New case sheet</Link>}
           bodyClassName="p-0"
         >
           {sheets.length === 0 ? (
-            <EmptyState title="Not examined yet" message="The doctor records the examination, trichoscopy and diagnosis at the first visit." />
+            <EmptyState title="No case sheet yet" message="The doctor records the examination, trichoscopy and diagnosis at the first visit." />
           ) : (
             <ul className="divide-y divide-line">
               {sheets.map((c) => (

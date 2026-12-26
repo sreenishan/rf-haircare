@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { audit, db, nextId, tx } from "@/lib/store";
 import { removePhotos } from "@/lib/photo-storage";
 import { authorize } from "@/lib/auth";
+import { CAN } from "@/lib/access";
 import { flash } from "@/lib/flash";
 import { CONSENT_LABEL } from "@/lib/constants";
 import { hasConsent } from "@/lib/hair";
@@ -20,7 +21,7 @@ function fail(path: string, message: string): never {
 const PURPOSES: ConsentPurpose[] = ["clinical_record", "teaching", "research"];
 
 export async function grantConsent(fd: FormData) {
-  const user = await authorize("consents");
+  const user = await authorize(CAN.consents);
   const patientId = Number(str(fd, "patientId"));
   const purpose = str(fd, "purpose") as ConsentPurpose;
   const back = `/patients/${patientId}/consents`;
@@ -37,7 +38,7 @@ export async function grantConsent(fd: FormData) {
 }
 
 export async function revokeConsent(fd: FormData) {
-  const user = await authorize("consents");
+  const user = await authorize(CAN.consents);
   const patientId = Number(str(fd, "patientId"));
   const id = Number(str(fd, "consentId"));
   const back = `/patients/${patientId}/consents`;
@@ -63,7 +64,7 @@ const EXPORT_PURPOSES = {
  * before the printable report opens. There is no social-media sharing.
  */
 export async function exportReport(fd: FormData) {
-  const user = await authorize("export");
+  const user = await authorize(CAN.export);
   const patientId = Number(str(fd, "patientId"));
   const view = str(fd, "view");
   const a = Number(str(fd, "a"));
@@ -94,7 +95,7 @@ export async function exportReport(fd: FormData) {
  * retention duty applies. Billing rows stay, anonymised, for tax records.
  */
 export async function completeErasure(fd: FormData) {
-  const user = await authorize("compliance");
+  const user = await authorize(CAN.compliance);
   const id = Number(str(fd, "requestId"));
   const scope = str(fd, "scope");
   const note = str(fd, "note");
@@ -113,13 +114,6 @@ export async function completeErasure(fd: FormData) {
     s.doseLogs = s.doseLogs.filter((x) => x.patientId !== pid);
     // Older dose logs are not in the snapshot: remove them directly.
     sql("DELETE FROM dose_logs WHERE patient_id = $1", [pid]);
-    // Questions and their photos came from the app. A doctor's answer is part of the clinical record.
-    const asked = s.questions.filter((x) => x.patientId === pid);
-    erasedFiles.push(...asked.flatMap((x) => x.photos));
-    s.questions = s.questions.filter((x) => x.patientId !== pid || (scope === "app" && x.answer));
-    for (const x of asked) Object.assign(x, { body: "Erased", photos: [] });
-    // The weekly answers came from the app.
-    s.hairChecks = s.hairChecks.filter((x) => x.patientId !== pid);
     s.intakes = s.intakes.filter((x) => !(x.patientId === pid && (scope === "full" || x.source === "app")));
     s.orders = s.orders.filter((x) => !(x.patientId === pid && x.status !== "collected"));
     s.consents.filter((c) => c.patientId === pid && !c.revokedAt && (scope === "full" || c.purpose !== "clinical_record")).forEach((c) => (c.revokedAt = new Date().toISOString()));
@@ -127,8 +121,6 @@ export async function completeErasure(fd: FormData) {
     s.users = s.users.filter((u) => u.patientId !== pid);
     // The first-visit booking holds the same personal details.
     s.appointments = s.appointments.filter((a) => a.patientId !== pid);
-    s.queue = s.queue.filter((x) => x.patientId !== pid);
-    sql("DELETE FROM clinic_queue WHERE patient_id = $1", [pid]);
     const p = s.patients.find((x) => x.id === pid);
     if (p) {
       p.appActivatedAt = undefined;
@@ -138,7 +130,6 @@ export async function completeErasure(fd: FormData) {
         s.gradings = s.gradings.filter((x) => x.patientId !== pid);
         s.plans = s.plans.filter((x) => x.patientId !== pid);
         s.reviews = s.reviews.filter((x) => x.patientId !== pid);
-        s.followUps = s.followUps.filter((x) => x.patientId !== pid);
         s.treatmentSessions = s.treatmentSessions.filter((x) => x.patientId !== pid);
         p.name = `Erased patient ${p.id}`;
         p.phone = "";
@@ -172,7 +163,7 @@ export async function completeErasure(fd: FormData) {
 }
 
 export async function rejectErasure(fd: FormData) {
-  const user = await authorize("compliance");
+  const user = await authorize(CAN.compliance);
   const id = Number(str(fd, "requestId"));
   const note = str(fd, "note");
   const back = "/compliance?tab=erasure";
@@ -192,7 +183,7 @@ export async function rejectErasure(fd: FormData) {
 }
 
 export async function reportBreach(fd: FormData) {
-  const user = await authorize("compliance");
+  const user = await authorize(CAN.compliance);
   const back = "/compliance?tab=breach";
   const title = str(fd, "title");
   const detected = str(fd, "detectedAt");
@@ -211,7 +202,7 @@ export async function reportBreach(fd: FormData) {
 }
 
 export async function updateBreach(fd: FormData) {
-  const user = await authorize("compliance");
+  const user = await authorize(CAN.compliance);
   const id = Number(str(fd, "breachId"));
   const step = str(fd, "step");
   const back = "/compliance?tab=breach";

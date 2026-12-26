@@ -1,20 +1,17 @@
 import { db } from "@/lib/store";
 import { requirePatient } from "@/lib/auth";
 import { bookOwnSession, placeOrder } from "@/app/actions/app";
-import { hmLabel } from "@/lib/slots";
-import { Card, CardTitle, Columns, Row, ScreenTitle, Stack } from "@/components/app-ui";
+import { Card, ScreenTitle, SectionLabel } from "@/components/app-ui";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { ErrorBanner } from "@/components/form-bits";
-import { addDays, cn, fmtDate, fmtDateTime, inr, isoDay } from "@/lib/utils";
+import { addDays, fmtDate, fmtDateTime, inr, isoDay } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Sessions and products" };
+export const metadata = { title: "Sessions and refills" };
 
 const SLOTS = ["09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00"];
-
-const hm = (iso: string) => new Date(iso).toTimeString().slice(0, 5);
 
 export default async function AppShop({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { patient: p } = await requirePatient();
@@ -25,51 +22,46 @@ export default async function AppShop({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <ScreenTitle back={{ href: "/app/more", label: "More" }} title="Sessions and products" />
+      <ScreenTitle title="Sessions and refills" subtitle="Book your next session and reorder the products your clinic sells." />
       <ErrorBanner message={error} />
-      <Columns>
-      <Stack>
-      {pkgs.length === 0 && <Card><p className="text-[15.5px] text-ink-2">You have no treatment sessions booked at the moment.</p></Card>}
 
       {pkgs.map((k) => {
         const sessions = s.treatmentSessions.filter((x) => x.packageId === k.id);
         const done = sessions.filter((x) => x.status === "done").length;
         const next = sessions.filter((x) => x.status !== "done").sort((a, b) => a.number - b.number)[0];
         return (
-          <Card key={k.id}>
-            <CardTitle side={`${done} of ${k.totalSessions} done`}>{k.name}</CardTitle>
-            <div className="flex gap-[6px]" aria-hidden>{Array.from({ length: k.totalSessions }, (_, i) => <i key={i} className={cn("h-[8px] flex-1 rounded-full", i < done ? "bg-accent" : "bg-[#e8dbb7]")} />)}</div>
+          <Card key={k.id} className="mb-[12px]">
+            <p className="text-[15px] font-semibold">{k.name}</p>
+            <p className="text-[12.5px] text-ink-3">{done} of {k.totalSessions} sessions done</p>
             {next && (
-              <form action={bookOwnSession} className="mt-[18px] space-y-[12px]">
+              <form action={bookOwnSession} className="mt-[12px] space-y-[8px] border-t border-line pt-[12px]">
                 <input type="hidden" name="sessionId" value={next.id} />
-                <p className="text-[15.5px]">Session {next.number} is on <b className="font-semibold">{fmtDateTime(next.scheduledAt)}</b></p>
+                <p className="text-[13.5px]">Session {next.number}: <span className="font-medium">{fmtDateTime(next.scheduledAt)}</span></p>
                 <div className="grid grid-cols-2 gap-[8px]">
                   <Input type="date" name="date" required min={isoDay(addDays(new Date(), 1))} max={isoDay(addDays(new Date(), 60))} defaultValue={isoDay(new Date(next.scheduledAt) > new Date() ? new Date(next.scheduledAt) : addDays(new Date(), 1))} aria-label="Date" />
-                  <Select name="time" defaultValue={SLOTS.includes(hm(next.scheduledAt)) ? hm(next.scheduledAt) : "16:00"} aria-label="Time">
-                    {SLOTS.map((t) => <option key={t} value={t}>{hmLabel(t)}</option>)}
+                  <Select name="time" defaultValue="16:00" aria-label="Time">
+                    {SLOTS.map((t) => <option key={t}>{t}</option>)}
                   </Select>
                 </div>
-                <Button type="submit" variant="secondary" className="h-[46px] w-full text-[15.5px]">Change to this time</Button>
-                <p className="text-[11.5px] text-ink-3">Please come with clean, dry hair.</p>
+                <Button type="submit" variant="secondary" className="w-full">Book this time</Button>
+                <p className="text-[11.5px] text-ink-3">Clinic hours Monday to Saturday. Please arrive with clean, dry hair.</p>
               </form>
             )}
           </Card>
         );
       })}
 
-      </Stack>
-      <Stack>
+      <SectionLabel>Reorder products</SectionLabel>
       {s.templates.products.length === 0 ? (
-        <Card><CardTitle>Order products</CardTitle><p className="text-[15px] text-ink-2">The clinic hasn&rsquo;t added products yet.</p></Card>
+        <Card><p className="text-[13.5px] text-ink-2">The clinic hasn&rsquo;t listed products for reorder yet.</p></Card>
       ) : (
       <Card>
-        <CardTitle>Order products</CardTitle>
         <form action={placeOrder}>
           <ul className="divide-y divide-line">
             {s.templates.products.map((pr, i) => (
               <li key={pr.name} className="flex items-center gap-[12px] py-[10px]">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[15.5px] font-semibold">{pr.name}</p>
+                  <p className="text-[14px]">{pr.name}</p>
                   <p className="text-[12.5px] text-ink-3">{inr(pr.price)}</p>
                 </div>
                 <Select name={`q${i}`} defaultValue="0" aria-label={`Quantity of ${pr.name}`} className="w-[72px]">
@@ -78,24 +70,28 @@ export default async function AppShop({ searchParams }: { searchParams: Promise<
               </li>
             ))}
           </ul>
-          <Button type="submit" className="mt-[10px] h-[48px] w-full text-[15.5px]">Place order</Button>
+          <Button type="submit" className="mt-[10px] w-full">Place order</Button>
           <p className="mt-[6px] text-center text-[12px] text-ink-3">Collect and pay at the clinic. Only use products your doctor has advised.</p>
         </form>
       </Card>
       )}
 
       {orders.length > 0 && (
-        <Card className="p-0">
-          <h2 className="px-[18px] pb-[8px] pt-[17px] text-[18px] font-bold tracking-[-0.02em]">My orders</h2>
-          <ul className="divide-y divide-[#eddfbc]">
+        <>
+          <SectionLabel>Your orders</SectionLabel>
+          <Card className="divide-y divide-line p-0">
             {orders.map((o) => (
-              <Row key={o.id} title={o.items.map((i) => `${i.qty} × ${i.name}`).join(", ")} detail={`${fmtDate(o.createdAt)}, ${inr(o.items.reduce((a, i) => a + i.qty * i.price, 0))}`}><StatusBadge status={o.status} /></Row>
+              <div key={o.id} className="flex items-start justify-between gap-[8px] px-[16px] py-[12px]">
+                <div className="min-w-0">
+                  <p className="text-[13.5px]">{o.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}</p>
+                  <p className="text-[12px] text-ink-3">{fmtDate(o.createdAt)} · {inr(o.items.reduce((a, i) => a + i.qty * i.price, 0))}</p>
+                </div>
+                <StatusBadge status={o.status} />
+              </div>
             ))}
-          </ul>
-        </Card>
+          </Card>
+        </>
       )}
-      </Stack>
-      </Columns>
     </>
   );
 }

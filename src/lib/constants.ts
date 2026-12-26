@@ -42,14 +42,6 @@ export function requiredViews(pattern: Patient["pattern"]): PhotoView[] {
   return ["hairline", "crown", "vertex", "left_temple", "right_temple"];
 }
 
-/** The same views in the patient's words. */
-export const HOME_VIEW: Partial<Record<PhotoView, { label: string; guide: string }>> = {
-  hairline: { label: "Front", guide: "Face the camera with your hair pulled back." },
-  crown: { label: "Back of the top", guide: "Tilt your head forward, so the swirl of your hair is in the middle." },
-  vertex: { label: "Top", guide: "Hold the phone straight above your head." },
-  part_line: { label: "Parting", guide: "Part your hair in the middle and hold the phone above it." },
-};
-
 /** Views the patient app asks for each month (a lighter set than the clinic). */
 export function homeViews(pattern: Patient["pattern"]): PhotoView[] {
   if (pattern === "female") return ["part_line", "hairline", "crown"];
@@ -123,11 +115,6 @@ export const INTAKE_OPTIONS = {
   scalpSymptoms: ["Itching", "Dandruff or flakes", "Oiliness", "Pain or burning", "Redness", "None"],
   hairCare: ["Hair colour or dye", "Straightening or smoothening", "Tight hairstyles", "Daily heat styling", "Helmet daily", "None"],
 };
-
-/** "None" and "None known": they can't be combined with another answer. */
-export const isNone = (answer: string) => answer.startsWith("None");
-/** Answers shown only to women. */
-export const WOMEN_ONLY = ["After childbirth", "Irregular periods", "Acne or facial hair"];
 
 export const STATUS_TONE = {
   active: "ok",

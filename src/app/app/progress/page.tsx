@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requirePatient } from "@/lib/auth";
-import { HOME_VIEW, VIEW_LABEL } from "@/lib/constants";
-import { Card, CardTitle, ScreenTitle } from "@/components/app-ui";
-import { ReleaseCard } from "@/components/release-card";
-import { cn } from "@/lib/utils";
+import { VIEW_LABEL } from "@/lib/constants";
+import { Card, ScreenTitle } from "@/components/app-ui";
+import { CompareViewer } from "@/components/compare-viewer";
+import { daysBetween, fmtDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Progress" };
@@ -13,27 +13,41 @@ export const metadata = { title: "Progress" };
 export default async function AppProgress() {
   const { patient: p } = await requirePatient();
   const s = await db();
-  const shared = s.releases
-    .filter((r) => r.patientId === p.id)
-    .sort((a, b) => b.releasedAt.localeCompare(a.releasedAt))
-    .flatMap((r) => {
-      const before = s.photos.find((x) => x.id === r.beforePhotoId);
-      const after = s.photos.find((x) => x.id === r.afterPhotoId);
-      return before && after ? [{ r, before, after }] : [];
-    });
+  const releases = s.releases.filter((r) => r.patientId === p.id).sort((a, b) => b.releasedAt.localeCompare(a.releasedAt));
   return (
     <>
-      <ScreenTitle title="My progress" subtitle={shared.length ? "Photos your doctor has shared with you. Drag the line to compare." : undefined} />
-      <div className={cn("grid gap-[14px] lg:gap-[18px]", shared.length ? "lg:grid-cols-2 lg:items-start" : "max-w-[720px]")}>
-        {shared.map(({ r, before, after }) => (
-          <ReleaseCard key={r.id} title={HOME_VIEW[r.view]?.label ?? VIEW_LABEL[r.view]} release={r} before={before} after={after} doctor={s.users.find((u) => u.id === r.releasedBy)?.name} />
-        ))}
+      <ScreenTitle title="Your progress" subtitle="Photos your doctor has reviewed and shared with you, lined up so the comparison is fair." />
+      {releases.length === 0 ? (
         <Card>
-          <CardTitle>{shared.length ? "What to expect" : "No photos shared yet"}</CardTitle>
-          <p className="text-[15px] leading-[1.5] text-ink-2">Hair treatment takes three to six months to show. At a review, your doctor shares before and after photos here, with a note on what they see.</p>
-          <Link href="/app/expect" className="mt-[8px] inline-block py-[4px] text-[15px] font-semibold text-accent hover:underline">Notes from your doctor</Link>
+          <p className="text-[14px] font-medium">Nothing shared yet</p>
+          <p className="mt-[4px] text-[13px] leading-[19px] text-ink-2">
+            Hair treatment takes three to six months to show. Your doctor will share before-and-after photos at a review, with a note on what they see.
+          </p>
+          <Link href="/app/expect" className="mt-[8px] inline-block text-[13px] font-medium text-accent">What to expect</Link>
         </Card>
-      </div>
+      ) : (
+        <div className="space-y-[14px]">
+          {releases.map((r) => {
+            const b = s.photos.find((x) => x.id === r.beforePhotoId);
+            const a = s.photos.find((x) => x.id === r.afterPhotoId);
+            if (!a || !b) return null;
+            const doctor = s.users.find((u) => u.id === r.releasedBy);
+            return (
+              <Card key={r.id}>
+                <div className="mb-[10px]">
+                  <p className="text-[15px] font-semibold">{VIEW_LABEL[r.view]}</p>
+                  <p className="text-[12.5px] text-ink-3">{fmtDate(b.takenAt)} to {fmtDate(a.takenAt)} · {daysBetween(b.takenAt, a.takenAt)} days</p>
+                </div>
+                <CompareViewer photos={[b, a]} initialA={b.id} initialB={a.id} patientId={p.id} />
+                <div className="mt-[12px] rounded-[12px] bg-surface px-[12px] py-[10px] shadow-[var(--shadow-inset-sm)]">
+                  <p className="text-[13.5px] leading-[20px] text-ink">&ldquo;{r.note}&rdquo;</p>
+                  <p className="mt-[4px] text-[12px] text-ink-3">{doctor?.name}, {fmtDate(r.releasedAt)}</p>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }

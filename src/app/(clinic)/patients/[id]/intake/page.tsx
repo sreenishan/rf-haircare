@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/access";
+import { CAN } from "@/lib/access";
 import { saveClinicIntake } from "@/app/actions/patients";
 import { Panel, EmptyState } from "@/components/ui/panel";
 import { Badge } from "@/components/ui/badge";
@@ -20,13 +20,12 @@ export default async function IntakePage({ params, searchParams }: { params: Pro
   const p = s.patients.find((x) => x.id === id)!;
   const intakes = s.intakes.filter((x) => x.patientId === id).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
   const latest = intakes[0];
-  const canEdit = can(user, "enrol");
-  const join = (a: string[]) => (a.length ? a.join(", ") : <Unanswered />);
-  const yesNo = (a: string) => (a === "yes" ? "Yes" : a === "no" ? "No" : <Unanswered />);
+  const canEdit = CAN.enrol.includes(user.role);
+  const join = (a: string[]) => (a.length ? a.join(", ") : "–");
 
   if (edit && canEdit) {
     return (
-      <Panel title={latest ? "Update the history" : "Write the history"} className="max-w-[960px]">
+      <Panel title={latest ? "Update hair intake" : "Record hair intake"} className="max-w-[960px]">
         <ErrorBanner message={error} />
         <form action={saveClinicIntake}>
           <input type="hidden" name="patientId" value={id} />
@@ -42,30 +41,30 @@ export default async function IntakePage({ params, searchParams }: { params: Pro
 
   return (
     <Panel
-      title="Hair history"
+      title="Hair intake"
       actions={
         <>
           {latest && <Badge tone={latest.source === "app" ? "accent" : "neutral"}>{latest.source === "app" ? "Filled by patient in the app" : "Recorded at the clinic"}</Badge>}
-          {canEdit && <Link href={`/patients/${id}/intake?edit=1`} className={buttonVariants({ variant: "secondary", size: "sm" })}>{latest ? "Update" : "Write the history"}</Link>}
+          {canEdit && <Link href={`/patients/${id}/intake?edit=1`} className={buttonVariants({ variant: "secondary", size: "sm" })}>{latest ? "Update" : "Record intake"}</Link>}
         </>
       }
       className="max-w-[960px]"
     >
       {!latest ? (
-        <EmptyState title="No history yet" message="Patients usually fill this in the app before the first visit. Staff can also record it at the desk." />
+        <EmptyState title="No intake yet" message="Patients usually fill this in the app before the first visit. Staff can also record it at the desk." />
       ) : (
         <>
           <p className="mb-[8px] text-[12.5px] text-ink-3">Submitted {fmtDateTime(latest.submittedAt)}</p>
           <dl className="divide-y divide-line">
             <KV label="Chief concern">{latest.answers.chiefConcern}</KV>
             <KV label="Onset / duration">{latest.answers.onset} · {latest.answers.duration}</KV>
-            <KV label="Pattern noticed">{latest.answers.pattern || <Unanswered />}</KV>
+            <KV label="Pattern noticed">{latest.answers.pattern || "Not sure"}</KV>
             <KV label="Family history">{join(latest.answers.familyHistory)}</KV>
             <KV label="Recent illness">{join(latest.answers.recentIllness)}</KV>
-            {p.sex === "F" && <KV label="Childbirth, last 12 months">{yesNo(latest.answers.childbirthLast12m)}</KV>}
-            <KV label="Crash diet">{yesNo(latest.answers.crashDiet)}</KV>
+            {p.sex === "F" && <KV label="Childbirth, last 12 months">{latest.answers.childbirthLast12m === "yes" ? "Yes" : "No"}</KV>}
+            <KV label="Crash diet">{latest.answers.crashDiet === "yes" ? "Yes" : "No"}</KV>
             <KV label="Thyroid / PCOS symptoms">{join(latest.answers.thyroidPcos)}</KV>
-            <KV label="Medicines">{latest.answers.medicines || <Unanswered />}</KV>
+            <KV label="Medicines">{latest.answers.medicines || "–"}</KV>
             <KV label="Scalp symptoms">{join(latest.answers.scalpSymptoms)}</KV>
             <KV label="Hair-care habits">{join(latest.answers.hairCare)}</KV>
             {latest.answers.notes && <KV label="Notes">{latest.answers.notes}</KV>}
@@ -75,8 +74,4 @@ export default async function IntakePage({ params, searchParams }: { params: Pro
       )}
     </Panel>
   );
-}
-
-function Unanswered() {
-  return <span className="text-ink-3">Not answered</span>;
 }

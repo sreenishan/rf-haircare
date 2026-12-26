@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/store";
 import { requirePatient } from "@/lib/auth";
-import { HOME_VIEW, homeViews } from "@/lib/constants";
+import { VIEW_LABEL, homeViews } from "@/lib/constants";
 import { hasConsent } from "@/lib/hair";
 import { savePatientPhoto } from "@/app/actions/app";
 import { ScreenTitle } from "@/components/app-ui";
@@ -28,7 +29,8 @@ export default async function AppCapture({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <ScreenTitle back={{ href: "/app/photos", label: "Monthly photos" }} title={HOME_VIEW[view]?.label ?? ""} subtitle={HOME_VIEW[view]?.guide} />
+      <Link href="/app/photos" className="mb-[8px] inline-block text-[13px] text-accent">← Monthly photos</Link>
+      <ScreenTitle title={VIEW_LABEL[view]} subtitle="Line your head up with the outline. Each photo is checked for light and focus before it's sent." />
       <ErrorBanner message={sp.error} />
       <GuidedCapture
         view={view}

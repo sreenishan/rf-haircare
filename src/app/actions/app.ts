@@ -3,16 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, db, nextId, tx } from "@/lib/store";
-import { APP_CODE_TRIES, appCodeWorks } from "@/lib/app-code";
-import { authorizePatient, endAllSessions, startSession } from "@/lib/auth";
+import { authorizePatient, startSession } from "@/lib/auth";
 import { flash } from "@/lib/flash";
-import { CONSENT_LABEL, HOME_VIEW, VIEW_LABEL, homeViews } from "@/lib/constants";
+import { CONSENT_LABEL, VIEW_LABEL, homeViews } from "@/lib/constants";
 import { activePlan, dosesDue, hasConsent } from "@/lib/hair";
-import { awayForPatient } from "@/lib/leave";
 import { failPath, readIntake, storeUploadedPhoto } from "@/lib/writes";
 import { fmtDate, isoDay, str } from "@/lib/utils";
 import type { ConsentPurpose, PhotoView } from "@/lib/types";
-import type { FormResult } from "@/components/ui/side-panel";
 
 function fail(path: string, message: string): never {
   redirect(failPath(path, message));
@@ -36,9 +33,8 @@ export async function logDose(fd: FormData) {
     if (undo) s.doseLogs = s.doseLogs.filter((l) => l !== existing);
     else if (!existing) s.doseLogs.push({ id: nextId(s, "doseLogs"), patientId, planId: plan.id, itemName: item, date, time, loggedAt: new Date().toISOString() });
   });
-  // The ring and the list stay where they are; only an old error needs a fresh address.
-  revalidatePath("/app", "layout");
-  if (str(fd, "clear") === "1") redirect(back);
+  revalidatePath("/app");
+  redirect(back);
 }
 
 export async function savePatientPhoto(fd: FormData) {
@@ -62,17 +58,17 @@ export async function savePatientPhoto(fd: FormData) {
     (v) => !s.photos.some((ph) => ph.patientId === patientId && ph.source === "home" && ph.view === v && new Date(ph.takenAt).getTime() > cycleStart)
   );
   if (remaining.length) {
-    await flash(`Photo sent. Next: ${HOME_VIEW[remaining[0]]?.label ?? VIEW_LABEL[remaining[0]]}.`);
+    await flash(`${VIEW_LABEL[view]} sent. Next: ${VIEW_LABEL[remaining[0]]}.`);
     redirect(`/app/photos/capture?view=${remaining[0]}`);
   }
   await flash("All this month's photos are with your doctor. Thank you.");
   redirect("/app/photos");
 }
 
-export async function submitPatientIntake(_prev: FormResult, fd: FormData): Promise<FormResult> {
+export async function submitPatientIntake(fd: FormData) {
   const { user, patientId } = await authorizePatient();
   const answers = readIntake(fd);
-  if (!answers.chiefConcern || !answers.onset || !answers.duration) return { error: "Please answer the questions marked *." };
+  if (!answers.chiefConcern || !answers.onset || !answers.duration) fail("/app/questionnaire", "Please answer the first three questions.");
   await tx((s) => {
     s.intakes.push({ id: nextId(s, "intakes"), patientId, source: "app", submittedAt: new Date().toISOString(), answers });
     audit(s, { by: user.name, action: "Questionnaire submitted", patientId, detail: "From the patient app" });
@@ -137,8 +133,7 @@ export async function bookOwnSession(fd: FormData) {
   const d = new Date(`${date}T${time}:00`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^(1[0-9]|09):(00|30)$/.test(time) || Number.isNaN(d.getTime())) fail("/app/shop", "Choose a date and a clinic slot.");
   if (d.getTime() < Date.now() + 3_600_000 || d.getTime() > Date.now() + 60 * 86_400_000) fail("/app/shop", "Choose a time from tomorrow up to 60 days ahead.");
-  const gone = awayForPatient(await db(), patientId, date, time, 45);
-  if (gone) fail("/app/shop", gone);
+  if (d.getDay() === 0) fail("/app/shop", "The clinic is closed on Sundays.");
   await tx((s) => {
     const x = s.treatmentSessions.find((t) => t.id === id && t.patientId === patientId && t.status !== "done");
     if (!x) return;
@@ -173,37 +168,23 @@ export async function activateApp(fd: FormData) {
   const back = `/activate?code=${encodeURIComponent(code)}`;
   if (fd.get("notice") !== "on") fail(back, "Please read and accept the privacy notice to continue.");
   const s0 = await db();
-  const p = s0.patients.find((x) => x.appCode && x.appCode === code && appCodeWorks(x));
-  if (!p) fail(back, "This QR code has expired or was already used. Ask the clinic for a new one.");
-  if (!/^\d{4}$/.test(last4)) fail(back, "Enter the last 4 digits of your mobile number.");
-  const returning = Boolean(p.appActivatedAt);
-  // Checked again inside the write, so a code works once and wrong tries always count.
+  const p = s0.patients.find((x) => x.appCode && x.appCode === code && x.status === "active");
+  if (!p) fail(back, "This activation code is not valid. Ask the clinic for a new QR code.");
+  if (!/^\d{4}$/.test(last4) || !p.phone.endsWith(last4)) fail(back, "Those digits don't match the mobile number the clinic has.");
   const userId = await tx((s) => {
-    const pat = s.patients.find((x) => x.id === p.id);
-    if (!pat || pat.appCode !== code || !appCodeWorks(pat)) return "expired" as const;
-    if (!pat.phone.endsWith(last4)) {
-      pat.appCodeTries += 1;
-      return pat.appCodeTries >= APP_CODE_TRIES ? ("locked" as const) : ("wrong" as const);
-    }
-    pat.appActivatedAt ??= new Date().toISOString();
+    const pat = s.patients.find((x) => x.id === p.id)!;
+    pat.appActivatedAt = new Date().toISOString();
     pat.appCode = undefined;
-    pat.appCodeAt = undefined;
-    pat.appCodeTries = 0;
     let u = s.users.find((x) => x.patientId === pat.id);
     if (!u) {
       u = { id: nextId(s, "users"), username: `patient${pat.id}`, name: pat.name, role: "patient", title: "Patient", patientId: pat.id, active: true, createdAt: new Date().toISOString() };
       s.users.push(u);
     }
-    audit(s, { by: pat.name, action: returning ? "Patient app signed in with a new QR code" : "Patient app activated", patientId: pat.id, detail: "Privacy notice accepted" });
+    audit(s, { by: pat.name, action: "Patient app activated", patientId: pat.id, detail: "Privacy notice accepted" });
     return u.id;
   });
-  if (userId === "expired") fail(back, "This QR code has expired or was already used. Ask the clinic for a new one.");
-  if (userId === "locked") fail(back, "Too many wrong tries. Ask the clinic for a new QR code.");
-  if (userId === "wrong") fail(back, "Those digits don't match the mobile number the clinic has.");
-  // A new code often means a new or lost phone, so older sign-ins end.
-  await endAllSessions(userId);
   await startSession(userId, "patient");
   const hasIntake = (await db()).intakes.some((i) => i.patientId === p.id);
-  await flash(returning ? "Welcome back. You're signed in on this phone." : "Welcome. Your plan, reminders and reviews are now in the app.");
+  await flash("Welcome. Your plan, reminders and reviews are now in the app.");
   redirect(hasIntake ? "/app" : "/app/questionnaire");
 }

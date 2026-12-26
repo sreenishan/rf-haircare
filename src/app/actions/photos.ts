@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, db, nextId, tx } from "@/lib/store";
 import { authorize } from "@/lib/auth";
+import { CAN } from "@/lib/access";
 import { flash } from "@/lib/flash";
 import { ALL_VIEWS, VIEW_LABEL, requiredViews } from "@/lib/constants";
 import { baselineStatus, hasConsent } from "@/lib/hair";
@@ -13,7 +14,7 @@ import type { PhotoView } from "@/lib/types";
 
 /** Saves a clinic photo from guided capture, then moves to the next missing view. */
 export async function saveClinicPhoto(fd: FormData) {
-  const user = await authorize("photos");
+  const user = await authorize(CAN.photos);
   const patientId = Number(str(fd, "patientId"));
   const view = str(fd, "view") as PhotoView;
   const back = `/patients/${patientId}/photos/capture?view=${view}`;

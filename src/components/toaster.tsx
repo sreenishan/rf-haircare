@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from "lucide-react";
-import { setAppointmentStatus } from "@/app/actions/appointments";
 import type { Flash, FlashTone } from "@/lib/flash";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +21,7 @@ const TONE: Record<FlashTone, { icon: typeof Info; className: string; iconClass:
  * after five seconds or on the close button. Errors are announced assertively,
  * everything else politely.
  */
-export function Toaster({ flash, className }: { flash: Flash | null; className?: string }) {
+export function Toaster({ flash }: { flash: Flash | null }) {
   const [toasts, setToasts] = useState<Flash[]>([]);
   const seen = useRef(new Set<string>());
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -50,7 +49,7 @@ export function Toaster({ flash, className }: { flash: Flash | null; className?:
   return (
     <div
       aria-live="polite"
-      className={cn("no-print pointer-events-none fixed inset-x-[16px] bottom-[16px] z-[60] flex flex-col items-stretch gap-[8px] sm:inset-x-auto sm:right-[24px] sm:bottom-[24px] sm:w-[380px]", className)}
+      className="no-print pointer-events-none fixed inset-x-[16px] bottom-[16px] z-[60] flex flex-col items-stretch gap-[8px] sm:inset-x-auto sm:right-[24px] sm:bottom-[24px] sm:w-[380px]"
     >
       {toasts.map((t) => {
         const tone = TONE[t.tone] ?? TONE.success;
@@ -66,14 +65,6 @@ export function Toaster({ flash, className }: { flash: Flash | null; className?:
           >
             <Icon size={18} strokeWidth={2} className={cn("mt-[1px] shrink-0", tone.iconClass)} aria-hidden />
             <p className="flex-1 text-[13.5px] leading-[20px] text-ink">{t.message}</p>
-            {t.undoVisit && (
-              <form action={async (fd) => { dismiss(t.id); await setAppointmentStatus(fd); }}>
-                <input type="hidden" name="appointmentId" value={t.undoVisit.id} />
-                <input type="hidden" name="back" value={t.undoVisit.back} />
-                <input type="hidden" name="status" value="booked" />
-                <button type="submit" className="h-[28px] rounded-[6px] px-[8px] text-[13.5px] font-semibold text-accent hover:underline">Undo</button>
-              </form>
-            )}
             <button
               type="button"
               onClick={() => dismiss(t.id)}

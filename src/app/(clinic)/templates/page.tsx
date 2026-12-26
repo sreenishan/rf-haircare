@@ -1,9 +1,8 @@
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/access";
+import { CAN } from "@/lib/access";
 import { removeRegimenTemplate, saveExpectNote, saveTemplateList } from "@/app/actions/templates";
-import { Panel } from "@/components/ui/panel";
-import { SoftPage } from "@/components/ui/soft";
+import { PageHeader, Panel } from "@/components/ui/panel";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/field";
 import { ErrorBanner, Notice } from "@/components/form-bits";
@@ -16,7 +15,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
   const user = await requireUser();
   const { error } = await searchParams;
   const t = (await db()).templates;
-  const canEdit = can(user, "templates");
+  const canEdit = CAN.templates.includes(user.role);
 
   const lists = [
     { key: "diagnoses", title: "Diagnosis pick-list", help: "One diagnosis per line. Doctors pick from this list on the case sheet.", value: t.diagnoses.join("\n"), rows: 9 },
@@ -27,10 +26,11 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
   ];
 
   return (
-    <SoftPage title="Clinical templates" text="The lists the doctors use. The software never picks a drug or a diagnosis.">
+    <>
+      <PageHeader title="Clinical templates" subtitle="Every clinical list is configured by the doctors. The software never picks a drug or a diagnosis." />
       <ErrorBanner message={error} />
-      {!canEdit && <Notice tone="info">Only doctors can change clinical templates.</Notice>}
-      <div className="grid gap-[18px] xl:grid-cols-2">
+      {!canEdit && <Notice tone="info" className="mb-[16px]">Only doctors can change clinical templates.</Notice>}
+      <div className="grid gap-[20px] xl:grid-cols-2">
         <Panel title="Review points" className="xl:col-span-2">
           <form action={saveTemplateList} className="flex flex-wrap items-end gap-[12px]" id="reviewWeeks">
             <input type="hidden" name="list" value="reviewWeeks" />
@@ -59,7 +59,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
               <div key={r.name} className="rounded-[10px] border border-line p-[14px]">
                 <p className="text-[13.5px] font-semibold">{r.name}</p>
                 <ul className="mt-[6px] space-y-[2px] text-[12.5px] text-ink-2">
-                  {r.items.map((i) => <li key={i.name}>{i.name}, {i.dose}, {i.times.join(", ")}</li>)}
+                  {r.items.map((i) => <li key={i.name}>{i.name} · {i.dose} · {i.times.join(", ")}</li>)}
                 </ul>
                 {canEdit && (
                   <form action={removeRegimenTemplate} className="mt-[8px]">
@@ -99,7 +99,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
           </div>
         </Panel>
       </div>
-      {t.packages.length > 0 && <p className="text-[12px] text-ink-3">Package prices the staff see: {t.packages.map((p) => `${p.name} ${inr(p.price)}`).join(", ")}</p>}
-    </SoftPage>
+      {t.packages.length > 0 && <p className="mt-[16px] text-[12px] text-ink-3">Package prices shown to staff: {t.packages.map((p) => `${p.name} ${inr(p.price)}`).join(" · ")}</p>}
+    </>
   );
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/access";
+import { CAN } from "@/lib/access";
 import { ALL_VIEWS, VIEW_LABEL, requiredViews } from "@/lib/constants";
 import { baselineStatus, hasConsent } from "@/lib/hair";
 import { saveClinicPhoto } from "@/app/actions/photos";
@@ -13,7 +13,7 @@ import { isoDay } from "@/lib/utils";
 import type { PhotoView } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Take photos" };
+export const metadata = { title: "Guided photos" };
 
 export default async function CapturePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ view?: string; error?: string }> }) {
   const user = await requireUser();
@@ -31,18 +31,18 @@ export default async function CapturePage({ params, searchParams }: { params: Pr
 
   return (
     <Panel
-      title={`Take photo: ${VIEW_LABEL[view]}`}
-      actions={<Link href={`/patients/${id}/photos`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Back to all photos</Link>}
+      title={`Guided photo: ${VIEW_LABEL[view]}`}
+      actions={<Link href={`/patients/${id}/photos`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Back to timeline</Link>}
     >
       <ErrorBanner message={sp.error} />
-      {!can(user, "photos") ? (
+      {!CAN.photos.includes(user.role) ? (
         <Notice tone="warn">Clinic staff and doctors take standard photos.</Notice>
       ) : !hasConsent(s, id, "clinical_record") ? (
         <Notice tone="warn">Clinical-record consent is not on file. Record it on the Consent &amp; privacy tab before taking photos.</Notice>
       ) : (
         <>
           <p className="mb-[14px] text-[13px] text-ink-3">
-            {base.complete ? "All first photos are taken. Today's photos are compared with them." : `First photos: ${base.need.length - base.missing.length} of ${base.need.length} taken.`}{" "}
+            {base.complete ? "Baseline set complete. Photos taken today are compared with it automatically." : `Baseline set: ${base.need.length - base.missing.length} of ${base.need.length} views taken.`}{" "}
             Ticks show views taken today.
           </p>
           <GuidedCapture

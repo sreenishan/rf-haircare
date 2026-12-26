@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, db, tx } from "@/lib/store";
 import { authorize } from "@/lib/auth";
+import { CAN } from "@/lib/access";
 import { flash } from "@/lib/flash";
 import { failPath } from "@/lib/writes";
 import { str } from "@/lib/utils";
@@ -18,7 +19,7 @@ const SESSION_TYPES: SessionType[] = ["PRP", "GFC", "Microneedling", "Low-level 
 
 /** Saves one of the doctor's clinical lists. Each list is parsed and checked line by line. */
 export async function saveTemplateList(fd: FormData) {
-  const user = await authorize("templates");
+  const user = await authorize(CAN.templates);
   const list = str(fd, "list");
   const raw = String(fd.get("value") ?? "");
   let patch: Partial<Templates> = {};
@@ -82,7 +83,7 @@ export async function saveTemplateList(fd: FormData) {
 }
 
 export async function saveExpectNote(fd: FormData) {
-  const user = await authorize("templates");
+  const user = await authorize(CAN.templates);
   const index = Number(str(fd, "index"));
   const title = str(fd, "title");
   const body = str(fd, "body");
@@ -102,7 +103,7 @@ export async function saveExpectNote(fd: FormData) {
 }
 
 export async function saveRegimenTemplate(fd: FormData) {
-  const user = await authorize("templates");
+  const user = await authorize(CAN.templates);
   const planId = Number(str(fd, "planId"));
   const name = str(fd, "name");
   const plan = (await db()).plans.find((p) => p.id === planId);
@@ -118,7 +119,7 @@ export async function saveRegimenTemplate(fd: FormData) {
 }
 
 export async function removeRegimenTemplate(fd: FormData) {
-  const user = await authorize("templates");
+  const user = await authorize(CAN.templates);
   const name = str(fd, "name");
   await tx((s) => {
     s.templates.regimens = s.templates.regimens.filter((r) => r.name !== name);

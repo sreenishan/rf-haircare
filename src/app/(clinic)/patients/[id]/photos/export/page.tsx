@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/store";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/access";
+import { CAN } from "@/lib/access";
 import { hasConsent } from "@/lib/hair";
 import { VIEW_LABEL } from "@/lib/constants";
 import { exportReport } from "@/app/actions/privacy";
@@ -28,7 +28,7 @@ export default async function ExportPage({ params, searchParams }: { params: Pro
   return (
     <Panel title="Export progress report" actions={<Link href={`/patients/${id}/photos/compare?view=${sp.view ?? ""}&a=${sp.a ?? ""}&b=${sp.b ?? ""}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Back to compare</Link>} className="max-w-[860px]">
       <ErrorBanner message={sp.error} />
-      {!can(user, "export") ? (
+      {!CAN.export.includes(user.role) ? (
         <Notice tone="warn">Only the doctor or the clinic owner can export a report.</Notice>
       ) : !a || !b ? (
         <Notice tone="warn">Choose two photos on the Compare screen first.</Notice>
@@ -64,7 +64,7 @@ export default async function ExportPage({ params, searchParams }: { params: Pro
 function Option({ value, label, help, disabled, defaultChecked }: { value: string; label: string; help: string; disabled?: boolean; defaultChecked?: boolean }) {
   return (
     <label className={disabled ? "flex items-start gap-[10px] rounded-[10px] border border-line bg-surface-3 px-[14px] py-[10px] opacity-70" : "flex cursor-pointer items-start gap-[10px] rounded-[10px] border border-line px-[14px] py-[10px] has-[:checked]:border-accent has-[:checked]:bg-accent-soft"}>
-      <input type="radio" name="purpose" value={value} disabled={disabled} defaultChecked={defaultChecked && !disabled} required className="mt-[3px] accent-[#164734]" />
+      <input type="radio" name="purpose" value={value} disabled={disabled} defaultChecked={defaultChecked && !disabled} required className="mt-[3px] accent-[#0f766e]" />
       <span>
         <span className="block text-[13.5px] font-medium text-ink">{label}</span>
         <span className="block text-[12.5px] text-ink-3">{help}</span>

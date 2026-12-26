@@ -5,17 +5,14 @@ import { requireUser } from "@/lib/auth";
 import { activePlan, adherence, baselineStatus } from "@/lib/hair";
 import { SCALE_LABEL, VIEW_LABEL } from "@/lib/constants";
 import { closeReview } from "@/app/actions/reviews";
-import { Panel } from "@/components/ui/panel";
-import { SoftPage, softQuiet } from "@/components/ui/soft";
+import { PageHeader, Panel } from "@/components/ui/panel";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
 import { PhotoFrame } from "@/components/photo-frame";
-import { CallRoom } from "@/components/call/call-room";
-import { SentPhotos } from "@/components/questions/sent-photos";
+import { VideoPreview } from "@/components/video-preview";
 import { ErrorBanner, Notice } from "@/components/form-bits";
-import { hmLabel } from "@/lib/slots";
-import { cn, fmtDate } from "@/lib/utils";
+import { fmtDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Online review" };
@@ -40,17 +37,19 @@ export default async function ReviewRoom({ params, searchParams }: { params: Pro
   const back = `/reviews/${id}/room`;
 
   return (
-    <SoftPage
-      title={`Online review: ${p.name}`}
-      back={{ href: "/reviews?tab=online", label: "Online reviews" }}
-      text={`${r.label}, ${fmtDate(r.dueDate)}${r.slot ? `, ${hmLabel(r.slot)}` : ""}. ${p.uhid}`}
-      actions={<Link href={`/patients/${p.id}`} className={cn(softQuiet, "bg-[#fff]")}>Open record</Link>}
-    >
+    <>
+      <PageHeader
+        title={`Online review: ${p.name}`}
+        breadcrumb={<Link href="/reviews?tab=online" className="hover:text-accent">Review scheduler</Link>}
+        subtitle={`${r.label} · ${fmtDate(r.dueDate)}${r.slot ? `, ${r.slot}` : ""} · ${p.uhid}`}
+        actions={<Link href={`/patients/${p.id}`} className={buttonVariants({ variant: "secondary" })}>Open record</Link>}
+      />
       <ErrorBanner message={error} />
       <div className="grid grid-cols-12 gap-[20px]">
         <div className="col-span-12 space-y-[20px] xl:col-span-7">
-          {user.role === "doctor" && r.status === "scheduled" && <CallRoom room={`r${r.id}`} side="doctor" other={p.name} canJoin={r.mode === "online"} closedText="Change this review to Online to call the patient." />}
-          <SentPhotos s={s} patientId={p.id} name={p.name} />
+          <Panel title="Video">
+            <VideoPreview label={user.name} otherParty={`${p.name} joins from the RF Health app`} />
+          </Panel>
           <Panel title={`Photos side by side: ${VIEW_LABEL[view]}`} actions={<Link href={`/patients/${p.id}/photos/compare?view=${view}`} className="text-[13px] font-medium text-accent hover:underline">Full comparison</Link>}>
             {before && latest ? (
               <div className="grid gap-[12px] sm:grid-cols-2">
@@ -78,8 +77,8 @@ export default async function ReviewRoom({ params, searchParams }: { params: Pro
                   <input type="hidden" name="reviewId" value={r.id} />
                   <input type="hidden" name="back" value={back} />
                   <input type="hidden" name="status" value="attended" />
-                  <label className="flex items-start gap-[8px] text-[13px]"><input type="checkbox" name="identity" required className="mt-[3px] accent-[#164734]" /> Patient identity confirmed (name, age and registered mobile)</label>
-                  <label className="flex items-start gap-[8px] text-[13px]"><input type="checkbox" name="teleConsent" required className="mt-[3px] accent-[#164734]" /> Patient consented to this teleconsultation</label>
+                  <label className="flex items-start gap-[8px] text-[13px]"><input type="checkbox" name="identity" required className="mt-[3px] accent-[#0f766e]" /> Patient identity confirmed (name, age and registered mobile)</label>
+                  <label className="flex items-start gap-[8px] text-[13px]"><input type="checkbox" name="teleConsent" required className="mt-[3px] accent-[#0f766e]" /> Patient consented to this teleconsultation</label>
                   <Textarea name="outcome" required minLength={5} placeholder="What you saw, what you advised, any change to the plan" aria-label="Outcome" />
                   <Button type="submit" className="w-full">Save outcome and close</Button>
                 </form>
@@ -96,6 +95,6 @@ export default async function ReviewRoom({ params, searchParams }: { params: Pro
           )}
         </div>
       </div>
-    </SoftPage>
+    </>
   );
 }
