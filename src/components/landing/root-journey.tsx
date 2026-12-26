@@ -179,7 +179,7 @@ export function RootJourney({ hero }: { hero: React.ReactNode }) {
       const vh = stageEl.clientHeight;
       const wide = wideQuery.matches;
       const topHeight = topEl.offsetHeight;
-      const topEnd = topEl.offsetTop + topHeight * (wide ? 0.5 : 1);
+      const topEnd = topHeight;
       const down = -section.current!.getBoundingClientRect().top / vh;
       const goal = clamp(down < FIRST ? down / FIRST : 1 + (down - FIRST) / STRIDE, 0, LAST);
       if (pos < 0) pos = goal;
@@ -217,10 +217,10 @@ export function RootJourney({ hero }: { hero: React.ReactNode }) {
       const i = Math.min(LAST - 1, Math.floor(pos));
       const t = calm ? active - i : smooth(pos - i);
       const [cx, cy, zoom] = CAMS[i].map((v, k) => mix(v, CAMS[i + 1][k], t));
-      // Wide: on the right side only, with the bright hair in the middle of the free space
-      const w = (wide ? Math.max(vw * 0.62, vh * 0.5) : Math.max(vw * 1.3, vh * 0.6)) * zoom;
+      // Wide: over the full screen, with the bright hair in the free space beside the card
+      const w = (wide ? Math.max(vw, vh * 1.2) : Math.max(vw * 1.3, vh * 0.6)) * zoom;
       const h = w * RATIO;
-      const x = wide ? vw - w * 1.13 : clamp(vw * 0.5 - cx * w, vw - w * FILE_WIDTH, 0);
+      const x = clamp(vw * (wide ? 0.72 : 0.5) - cx * w, vw - w * FILE_WIDTH, 0);
       const y = clamp(vh * (wide ? 0.5 : 0.27) - cy * h, vh * (wide ? 1 : 0.54) - h, 0);
       rootEl.style.width = `${w * FILE_WIDTH}px`;
       // On the way to the first step, `go` runs from 0 to 1. The first picture moves up and out, and the skin follows right behind it.
@@ -228,7 +228,7 @@ export function RootJourney({ hero }: { hero: React.ReactNode }) {
       const leave = smooth(clamp(go / 0.52, 0, 1));
       // The skin lies under the soft lower edge of the first picture, so no background shows between the two.
       // They move as one. Once the edge of the skin is behind the menu, the first picture goes ahead to clear the screen.
-      const lap = topHeight * 0.42;
+      const lap = topHeight * 0.15;
       const start = topEnd - lap;
       const rootY = mix(start, y, leave);
       rootEl.style.transform = `translate3d(${x}px, ${rootY}px, 0)`;
@@ -325,7 +325,7 @@ export function RootJourney({ hero }: { hero: React.ReactNode }) {
           <img
             src="/landing/journey-skin.webp"
             srcSet="/landing/journey-skin-1380.webp 1380w, /landing/journey-skin.webp 2760w"
-            sizes="(max-width: 1023px) 155vw, 78vw"
+            sizes="(max-width: 1023px) 155vw, 120vw"
             alt="3D illustration of skin cut open to show a hair, its follicle, oil gland, bulb and blood vessels"
             width={2760}
             height={5250}
@@ -350,7 +350,7 @@ export function RootJourney({ hero }: { hero: React.ReactNode }) {
           ref={top}
           src="/landing/journey-hero.webp"
           srcSet="/landing/journey-hero-1200.webp 1200w, /landing/journey-hero.webp 2400w"
-          sizes="(max-width: 1023px) 115vh, 76vw"
+          sizes="(max-width: 1023px) 210vh, 118vw"
           alt=""
           width={2400}
           height={1350}

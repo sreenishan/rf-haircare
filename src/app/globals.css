@@ -310,24 +310,28 @@ table {
   caret-color: #fff;
   box-shadow: inset 0 0 0 100px #11392a;
 }
-/* Flowing hair. On phones it sits behind the top of the form, on wide screens beside it. */
+/* The 3D hair root. On phones it sits behind the top of the form, on wide screens beside it. */
 .auth-hair { position: absolute; z-index: -10; inset: 0 0 auto; height: 56vh; overflow: hidden; pointer-events: none; }
 .auth-hair::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgb(22 71 52 / 0.55), rgb(22 71 52 / 0.05) 11vh, rgb(22 71 52 / 0.78) 25vh, #164734 48vh);
+  background: linear-gradient(180deg, rgb(22 71 52 / 0) 22vh, rgb(22 71 52 / 0.8) 29vh, #164734 38vh);
 }
-.auth-canvas { position: absolute; inset: 0; width: 100%; height: 100%; animation: auth-fade 700ms ease-out both; }
+.auth-canvas, .auth-picture { position: absolute; inset: 0; width: 100%; height: 100%; }
+.auth-canvas { opacity: 0; transition: opacity 1.1s ease-out; }
+.auth-hair[data-state="ready"] .auth-canvas { opacity: 1; }
+.auth-picture { object-fit: contain; object-position: 72% 0; height: 24vh; mask-image: linear-gradient(to bottom, #000 72%, transparent 96%); }
 @media (min-width: 1024px) {
   .auth-hair {
     position: fixed;
     inset: 0 0 0 var(--form-end);
     height: auto;
-    /* A long, slow fade, so no strand stops in a straight line beside the form. */
-    mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.04) 8%, rgb(0 0 0 / 0.16) 16%, rgb(0 0 0 / 0.42) 26%, rgb(0 0 0 / 0.74) 37%, #000 50%);
+    /* Soft light behind the model. */
+    background: radial-gradient(46% 46% at 52% 52%, rgb(93 242 163 / 0.16), transparent);
   }
   .auth-hair::after { content: none; }
+  .auth-picture { object-fit: cover; object-position: 50% 0; height: 100%; }
 }
 @keyframes auth-fade { from { opacity: 0; } }
 @keyframes auth-in {

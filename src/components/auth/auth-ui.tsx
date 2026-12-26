@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { AuthBackdrop } from "./auth-backdrop";
 import { authControl } from "./styles";
 
-/* ---------- Page layout: the form on the left, the turning 3D hair beside it ---------- */
+/* ---------- Page layout: the form on the left, the turning 3D hair root beside it ---------- */
 
 export function AuthShell({ wide, children }: { wide?: boolean; children: React.ReactNode }) {
   return (

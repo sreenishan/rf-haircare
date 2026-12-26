@@ -11,6 +11,7 @@ import { DoctorProfile } from "@/components/landing/doctor-profile";
 import { MobileMenu } from "@/components/landing/mobile-menu";
 import { ProductTour } from "@/components/landing/product-tour";
 import { CompareSlider } from "@/components/landing/compare-slider";
+import { HairPage } from "@/components/landing/hair-page";
 import { RootJourney } from "@/components/landing/root-journey";
 import journey from "@/components/landing/root-journey.module.css";
 import { LANDING } from "@/lib/landing-config";
@@ -82,7 +83,7 @@ export default async function Home() {
           }
         />
 
-        <section id="results" className="relative -mt-[2px] scroll-mt-[72px] bg-[linear-gradient(to_bottom,#0f3325_35%,#164734)] text-white">
+        <section id="results" className="relative -mt-[2px] scroll-mt-[72px] bg-[linear-gradient(to_bottom,#04100e_10%,#164734)] text-white">
           <div className="mx-auto grid max-w-[1840px] items-center gap-[36px] px-[20px] py-[72px] sm:px-[28px] lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-[72px] lg:px-[48px] lg:py-[112px]">
           <div>
             <h2 className="max-w-[900px] text-balance text-[34px] font-bold leading-[1.06] tracking-[-0.038em] sm:text-[44px] lg:text-[clamp(46px,3.7vw,72px)]">Progress you can both see.</h2>
@@ -98,13 +99,18 @@ export default async function Home() {
           </div>
         </section>
 
-        <section id="learn" className="relative -mt-[2px] scroll-mt-[72px] bg-[#164734] py-[72px] text-white lg:py-[112px]">
+        {/* From here one long hair runs through all sections. data-hair marks its places. */}
+        <HairPage>
+        <section id="learn" className="scroll-mt-[72px] pb-[110px] pt-[72px] text-white lg:pb-[170px] lg:pt-[96px]">
           <div className="mx-auto max-w-[1840px] px-[20px] sm:px-[28px] lg:px-[48px]">
-            <div>
+            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-[56px]">
+              <div>
               <h2 className="max-w-[900px] text-balance text-[34px] font-bold leading-[1.06] tracking-[-0.038em] sm:text-[48px] lg:text-[clamp(46px,3.7vw,72px)]">Hair fall, explained in 33 seconds.</h2>
               <p className="mt-[16px] max-w-[620px] text-[17px] leading-[27px] lg:text-[19px] lg:leading-[30px] text-white/85">A short film you can show patients in the waiting room. A voice explains each step, and the main points are on screen too.</p>
+              </div>
+              <div data-hair="root" className="mt-[52px] h-[300px] lg:mt-0 lg:h-[clamp(420px,31vw,620px)]" />
             </div>
-            <div className="mt-[36px] grid gap-[36px] xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] xl:gap-[56px]">
+            <div className="mt-[36px] grid gap-[36px] lg:mt-[64px] xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] xl:gap-[56px]">
               <div>
                 <video controls playsInline preload="none" poster="/landing/hair-growth-poster.webp" width={1280} height={720} className="block h-auto w-full rounded-[18px]" aria-label="Animated film about hair fall and the hair growth cycle">
                   <source src="/landing/hair-growth-voice.mp4" type="video/mp4" />
@@ -126,9 +132,25 @@ export default async function Home() {
           </div>
         </section>
 
+        <section id="progress-line" data-hair="cream" className="mx-auto max-w-[1840px] px-[20px] pt-[110px] sm:px-[28px] lg:px-[48px] lg:pt-[190px]">
+          <SectionHead title="Every visit adds to the line." text="Photos and grades from each visit are kept in order, so nobody has to rely on memory." />
+          <div data-hair="chart" className="relative mt-[40px] h-[400px] border-b-2 border-[#0c291e]/25 lg:h-[clamp(440px,36vw,680px)]">
+            {[["12%", "Day 1"], ["49%", "Month 3"], ["86%", "Month 6"]].map(([left, label]) => (
+              <div key={label} className="absolute inset-y-0 -z-20 border-l-[1.5px] border-dashed border-[#0c291e]/20" style={{ left }}>
+                <span className="absolute left-0 top-full mt-[12px] -translate-x-1/2 whitespace-nowrap text-[15px] font-semibold lg:text-[17px]">{label}</span>
+              </div>
+            ))}
+            {[["12%", "34%", "scalp-camera-day1", "Scalp camera view on day 1: a thin patch"], ["86%", "10%", "scalp-camera-month6", "The same view in month 6 with more hair"]].map(([left, bottom, src, alt]) => (
+              <Image key={src} src={`/landing/${src}.webp`} alt={alt} width={480} height={480} className="absolute aspect-square w-[clamp(104px,15vw,280px)] -translate-x-1/2 rounded-full object-cover shadow-[0_0_0_6px_var(--color-surface),0_0_0_9px_#164734]" style={{ left, bottom }} />
+            ))}
+          </div>
+          <p className="mt-[56px] text-[14px] text-ink-2">Sample 3D illustration, not a patient result. Results differ from person to person.</p>
+        </section>
+
         <section id="product" className={cn("mx-auto max-w-[1840px] scroll-mt-[72px] px-[20px] sm:px-[28px] lg:px-[48px]", "py-[72px] lg:py-[112px]")}>
-          <div>
+          <div className="lg:grid lg:grid-cols-2 lg:items-center">
             <SectionHead title="This is what your team opens every morning." />
+            <div data-hair="curl" className="hidden h-[clamp(220px,17vw,320px)] lg:block" />
           </div>
           <div className="mt-[32px]">
             <ProductTour />
@@ -136,7 +158,7 @@ export default async function Home() {
         </section>
 
         {/* Patient app */}
-        <section id="app" className="mx-auto grid max-w-[1840px] scroll-mt-[72px] items-center gap-[48px] px-[16px] py-[56px] sm:px-[28px] lg:px-[48px] lg:grid-cols-2 lg:gap-[72px] lg:py-[64px]">
+        <section id="app" className="mx-auto grid max-w-[1840px] scroll-mt-[72px] items-center gap-[48px] px-[16px] pb-[72px] pt-[110px] sm:px-[28px] lg:px-[48px] lg:grid-cols-2 lg:gap-[72px] lg:pb-[96px] lg:pt-[150px]">
           <div className="order-2 lg:order-1">
             <PhoneMock />
           </div>
@@ -196,8 +218,11 @@ export default async function Home() {
 
         <DoctorProfile />
 
-        <section id="faq" className={cn("mx-auto max-w-[1840px] scroll-mt-[72px] px-[20px] sm:px-[28px] lg:px-[48px]", "grid gap-[28px] py-[72px] lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-[72px] lg:py-[112px]")}>
-          <SectionHead title="Questions, answered." />
+        <section id="faq" className={cn("mx-auto max-w-[1840px] scroll-mt-[72px] px-[20px] sm:px-[28px] lg:px-[48px]", "grid gap-[28px] pb-[120px] pt-[72px] lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-[72px] lg:pb-[190px] lg:pt-[112px]")}>
+          <div className="flex flex-col">
+            <SectionHead title="Questions, answered." />
+            <div data-hair="ask" className="mt-[24px] hidden min-h-[300px] flex-1 lg:block" />
+          </div>
           <div className="divide-y divide-[#d3caa9] border-y border-[#d3caa9]">
             {FAQ.map(([q, a]) => (
               <details key={q} className="group">
@@ -211,7 +236,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <section id="demo" className="scroll-mt-[72px] bg-[#164734] py-[72px] text-white lg:py-[112px]">
+        <section id="demo" data-hair="green" className="scroll-mt-[72px] pb-[72px] pt-[100px] text-white lg:pb-[112px] lg:pt-[170px]">
           <div className="mx-auto grid max-w-[1840px] items-start gap-[36px] px-[20px] sm:px-[28px] lg:grid-cols-2 lg:gap-[72px] lg:px-[48px]">
             <div>
               <h2 className="max-w-[640px] text-balance text-[34px] font-bold leading-[1.06] tracking-[-0.038em] sm:text-[48px] lg:text-[clamp(46px,3.7vw,72px)]">See it with your own clinic in mind.</h2>
@@ -225,16 +250,14 @@ export default async function Home() {
             <DemoForm />
           </div>
         </section>
-      </main>
-
-      <footer className="bg-[#0f3325] text-white">
+        <footer className="text-white">
         <div className="mx-auto max-w-[1840px] px-[20px] pb-[36px] pt-[72px] sm:px-[28px] lg:px-[48px] lg:pt-[112px]">
           <h2 className="max-w-[900px] text-balance text-[38px] font-bold leading-[1.04] tracking-[-0.042em] sm:text-[56px] lg:text-[clamp(60px,4.8vw,92px)]">Give every patient a clear picture.</h2>
-          <div className="mt-[30px] flex flex-wrap gap-[12px]">
-            <Link href="/register" className={cn(cta, "bg-[#5df2a3] text-[#0b281c] hover:bg-[#86f7bb]")}>Create your clinic account</Link>
+          <div className="mt-[76px] flex flex-wrap gap-x-[64px] gap-y-[48px] pl-[12px] lg:pl-[34px]">
+            <Link href="/register" data-hair="button" className={cn(cta, "bg-[#5df2a3] text-[#0b281c] hover:bg-[#86f7bb]")}>Create your clinic account</Link>
             <a href="#demo" className={cn(cta, "border border-white/45 text-white hover:border-white hover:bg-white/10")}>Request a demo</a>
           </div>
-          <div className="mt-[72px] flex flex-col gap-[14px] border-t border-white/20 pt-[24px] text-[14.5px] text-white/80 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-[96px] flex flex-col gap-[14px] border-t border-white/20 pt-[24px] text-[14.5px] text-white/80 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-[10px]">
               <Image src="/brand/rf-logo.png" alt="" width={28} height={28} />
               <span className="brand-name">A product of RF Health</span>
@@ -246,7 +269,9 @@ export default async function Home() {
             </div>
           </div>
         </div>
-      </footer>
+        </footer>
+        </HairPage>
+      </main>
     </div>
   );
 }
@@ -255,7 +280,7 @@ export default async function Home() {
 
 function Nav() {
   return (
-    <header className="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-[#0f3325]/85 text-white backdrop-blur-md">
+    <header className="fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-[#04100e]/85 text-white backdrop-blur-md">
       <nav aria-label="Main" className="relative mx-auto flex h-[68px] max-w-[1840px] items-center gap-[10px] px-[20px] sm:px-[28px] lg:px-[48px]">
         <Link href="/" className="flex items-center gap-[10px]" aria-label="RF Health Hair & Scalp, home">
           <Image src="/brand/rf-logo.png" alt="" width={38} height={38} priority />
@@ -305,7 +330,14 @@ function Bezel({ children, className }: { children: React.ReactNode; className?:
 
 function PhoneMock() {
   return (
-    <div className="mx-auto w-full max-w-[330px]">
+    <div data-hair="loop" className="relative mx-auto flex h-[620px] w-full max-w-[720px] items-center justify-center lg:h-[clamp(620px,46vw,740px)] lg:w-[92%]">
+      {[["Dose taken", "left-[1%] top-[7%] lg:left-[2%] lg:top-[34%] lg:-translate-x-1/2"], ["Home photo sent", "bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2"], ["Doctor reviews it", "right-[1%] top-[7%] lg:right-[2%] lg:top-[34%] lg:translate-x-1/2"]].map(([label, place]) => (
+        <span key={label} data-label data-on="false" className={cn("group/label absolute z-10 flex items-center gap-[8px] whitespace-nowrap rounded-[12px] bg-[#164734] px-[12px] py-[9px] text-[13.5px] font-semibold text-white lg:px-[15px] lg:py-[11px] lg:text-[16px]", place)}>
+          <i aria-hidden className="size-[13px] rounded-full shadow-[inset_0_0_0_2px_#fff] transition-colors duration-300 group-data-[on=true]/label:bg-[#5df2a3] group-data-[on=true]/label:shadow-none" />
+          {label}
+        </span>
+      ))}
+      <div className="w-[56%] max-w-[330px]">
       <div className={cn("rounded-[46px] bg-surface p-[10px]", raised)}>
         <Image
           src="/landing/app-home.webp"
@@ -314,6 +346,7 @@ function PhoneMock() {
           height={1560}
           className="h-auto w-full rounded-[38px]"
         />
+      </div>
       </div>
     </div>
   );
